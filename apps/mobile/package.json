@@ -36,7 +36,7 @@
     "i18next": "^26.4.2",
     "posthog-react-native": "^4.87.3",
     "react": "19.3.1",
-    "react-i18next": "^17.0.15",
+    "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.5.0",
     "react-native-paper": "^5.15.5",
