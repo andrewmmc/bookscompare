@@ -7,7 +7,7 @@ import { WebView } from 'react-native-webview';
 import { track } from '../../analytics';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadingOverlay } from '../../components/LoadingOverlay';
-import { useBottomBarInset } from '../../layout/useAdaptiveLayout';
+import { useBottomBarInset, usePaneMargins } from '../../layout/useAdaptiveLayout';
 import { getSecureWebOrigin, openExternalUrl } from '../../lib/linking';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -31,6 +31,8 @@ export function WebViewScreen({ navigation, route }: Props) {
   const { colors, scheme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const bottomBarInset = useBottomBarInset();
+  // Web pages can't avoid the fold themselves, so keep the page beside an active fold.
+  const paneMargins = usePaneMargins();
   const initialOrigin = useMemo(() => getSecureWebOrigin(route.params.url), [route.params.url]);
   const [loadState, setLoadState] = useState<LoadState>(initialOrigin ? 'loading' : 'error');
   const injectedJavaScript = useMemo(
@@ -147,7 +149,7 @@ export function WebViewScreen({ navigation, route }: Props) {
         injectedJavaScript={injectedJavaScript}
         forceDarkOn={scheme === 'dark'}
         source={{ uri: route.params.url }}
-        style={[styles.webview, { marginBottom: bottomBarInset }]}
+        style={[styles.webview, paneMargins, { marginBottom: bottomBarInset }]}
       />
       {loadState === 'loading' ? <LoadingOverlay label={t('common:webview.loadingLabel')} /> : null}
     </View>

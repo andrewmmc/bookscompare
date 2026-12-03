@@ -4,6 +4,8 @@ import { Alert } from 'react-native';
 
 import { HistoryScreen } from './HistoryScreen';
 import { renderWithProviders } from '../../test/test-utils';
+import { setTestFold } from '../../test/reservedRegions';
+import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 const mockUseHistory = jest.fn();
 const mockRemoveMutate = jest.fn();
@@ -218,5 +220,65 @@ describe('HistoryScreen', () => {
     const header = await renderWithProviders(headerRight!());
     expect(header.getByLabelText('排序')).toBeEnabled();
     expect(header.getByLabelText('全部清除')).toBeDisabled();
+  });
+
+  describe('adaptive layout', () => {
+    const renderList = async (options?: Parameters<typeof renderWithProviders>[1]) => {
+      mockUseHistory.mockReturnValue({
+        data: [
+          { type: 'title', title: '書一', viewedAt: 4000 },
+          { type: 'title', title: '書二', viewedAt: 3000 },
+          { type: 'title', title: '書三', viewedAt: 2000 },
+          { type: 'title', title: '書四', viewedAt: 1000 },
+        ],
+        isLoading: false,
+      });
+      const screen = await renderWithProviders(
+        <HistoryScreen
+          navigation={{ navigate: jest.fn(), setOptions: jest.fn() } as never}
+          route={{ key: 'History', name: 'History', params: undefined } as never}
+        />,
+        options
+      );
+      return screen.getByTestId('history-list');
+    };
+
+    it('keeps one column clear of a side rail on a phone-width window', async () => {
+      const list = await renderList({ safeAreaInsets: { right: 84 } });
+
+      expect(list.props.data).toHaveLength(4);
+      expect(list.props.contentContainerStyle).toMatchObject({
+        paddingLeft: 16,
+        paddingRight: 100,
+      });
+    });
+
+    it('lays entries out in two columns on a regular-width window', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      const list = await renderList();
+
+      expect(list.props.data).toHaveLength(2);
+    });
+
+    it('keeps two columns on either side of an active fold', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const list = await renderList();
+
+      expect(list.props.data).toHaveLength(2);
+      expect(list.props.contentContainerStyle).toMatchObject({ paddingLeft: 16, paddingRight: 16 });
+    });
+
+    it('uses a single column beside the fold when a side rail leaves too little room for two', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const list = await renderList({ safeAreaInsets: { right: 200 } });
+
+      expect(list.props.data).toHaveLength(4);
+      expect(list.props.contentContainerStyle).toMatchObject({
+        paddingLeft: 16,
+        paddingRight: 486,
+      });
+    });
   });
 });

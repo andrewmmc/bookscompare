@@ -52,6 +52,7 @@ export function AboutScreen({ navigation }: Props) {
 
   return (
     <ScrollView
+      testID="about-scroll"
       style={styles.container}
       contentContainerStyle={[
         styles.contentContainer,

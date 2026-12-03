@@ -116,6 +116,7 @@ export function HomeScreen({ navigation }: Props) {
     >
       <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
         <ScrollView
+          testID="home-scroll"
           style={styles.scroll}
           contentContainerStyle={[contentPadding, { paddingBottom: spacing.xl }]}
           contentInsetAdjustmentBehavior="automatic"

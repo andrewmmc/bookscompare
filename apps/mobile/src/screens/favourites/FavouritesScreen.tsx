@@ -117,6 +117,7 @@ export function FavouritesScreen({ navigation }: Props) {
       />
     ) : (
       <AdaptiveList
+        testID="favourites-list"
         data={entries}
         keyExtractor={(item) => item.isbn}
         margin={spacing.md}

@@ -152,4 +152,39 @@ describe('computeAdaptiveLayout', () => {
 
     expect(layout.columns).toEqual([{ start: 0, end: 393 }]);
   });
+
+  it('lets full-bleed views fill the whole window when no fold is active', () => {
+    expect(
+      computeAdaptiveLayout({ windowWidth: 393, insets: { left: 0, right: 84 }, fold: null }).pane
+    ).toEqual({ start: 0, end: 393 });
+    expect(computeAdaptiveLayout({ windowWidth: 900, insets: noInsets, fold: null }).pane).toEqual({
+      start: 0,
+      end: 900,
+    });
+  });
+
+  it('confines full-bleed views to the wider side of an active fold, out to the window edge', () => {
+    const layout = computeAdaptiveLayout({
+      windowWidth: 900,
+      insets: { left: 0, right: 84 },
+      fold: { start: 430, end: 470 },
+    });
+
+    expect(layout.pane).toEqual({ start: 0, end: 430 });
+    expect(getSpanPadding(layout.pane, layout.windowWidth)).toEqual({
+      paddingLeft: 0,
+      paddingRight: 470,
+    });
+  });
+
+  it('picks the trailing side for full-bleed views when a side rail narrows the leading side', () => {
+    const layout = computeAdaptiveLayout({
+      windowWidth: 900,
+      insets: { left: 120, right: 0 },
+      fold: { start: 430, end: 470 },
+    });
+
+    expect(layout.readable).toEqual({ start: 470, end: 900 });
+    expect(layout.pane).toEqual({ start: 470, end: 900 });
+  });
 });

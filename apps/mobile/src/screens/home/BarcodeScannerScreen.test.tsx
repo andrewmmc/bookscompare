@@ -1,9 +1,11 @@
 import { fireEvent } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import { BarcodeScannerScreen } from './BarcodeScannerScreen';
 import { i18n } from '../../i18n';
 import { renderWithProviders } from '../../test/test-utils';
+import { setTestFold } from '../../test/reservedRegions';
+import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 const mockUseCameraPermissions = jest.fn();
 const mockTrack = jest.fn();
@@ -13,12 +15,19 @@ jest.mock('../../analytics', () => ({
 }));
 
 jest.mock('expo-camera', () => ({
-  CameraView: ({ onBarcodeScanned }: { onBarcodeScanned?: (result: { data: string }) => void }) => {
+  CameraView: ({
+    onBarcodeScanned,
+    style,
+  }: {
+    onBarcodeScanned?: (result: { data: string }) => void;
+    style?: unknown;
+  }) => {
     const { Pressable } = jest.requireActual('react-native');
 
     return (
       <Pressable
         testID="camera-view"
+        style={style}
         onPress={(event?: { nativeEvent?: { data?: string } }) =>
           onBarcodeScanned?.({ data: event?.nativeEvent?.data ?? '9781402894626' })
         }
@@ -122,5 +131,45 @@ describe('BarcodeScannerScreen', () => {
     expect(navigation.replace).not.toHaveBeenCalled();
     expect(mockTrack).toHaveBeenCalledWith('barcode_scanner_invalid_barcode');
     expect(screen.getByText(i18n.t('scanner.invalidBarcode', { ns: 'home' }))).toBeTruthy();
+  });
+
+  describe('adaptive layout', () => {
+    beforeEach(() => {
+      mockUseCameraPermissions.mockReturnValue([{ granted: true }, jest.fn()]);
+    });
+
+    it('keeps the camera full-bleed but the scan frame clear of a side rail', async () => {
+      const screen = await renderWithProviders(
+        <BarcodeScannerScreen
+          navigation={{} as never}
+          route={{ key: 'BarcodeScanner', name: 'BarcodeScanner' } as never}
+        />,
+        { safeAreaInsets: { right: 84 } }
+      );
+
+      expect(StyleSheet.flatten(screen.getByTestId('camera-view').props.style)).toMatchObject({
+        left: 0,
+        right: 0,
+      });
+      expect(StyleSheet.flatten(screen.getByTestId('scanner-overlay').props.style)).toMatchObject({
+        paddingLeft: 24,
+        paddingRight: 108,
+      });
+    });
+
+    it('keeps the camera preview and scan frame beside an active fold', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const screen = await renderScanner({});
+
+      expect(StyleSheet.flatten(screen.getByTestId('camera-view').props.style)).toMatchObject({
+        left: 0,
+        right: 470,
+      });
+      expect(StyleSheet.flatten(screen.getByTestId('scanner-overlay').props.style)).toMatchObject({
+        paddingLeft: 24,
+        paddingRight: 494,
+      });
+    });
   });
 });

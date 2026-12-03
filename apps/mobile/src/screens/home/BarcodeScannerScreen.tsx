@@ -6,7 +6,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Snackbar } from 'react-native-paper';
 
 import { track } from '../../analytics';
-import { useReadablePadding } from '../../layout/useAdaptiveLayout';
+import { usePaneMargins, useReadablePadding } from '../../layout/useAdaptiveLayout';
 import { spacing } from '../../theme/spacing';
 import { useTheme } from '../../theme/ThemeProvider';
 import { typography } from '../../theme/typography';
@@ -37,6 +37,8 @@ export function BarcodeScannerScreen({ navigation }: Props) {
   const [invalidBarcodeVisible, setInvalidBarcodeVisible] = useState(false);
   const overlayPadding = useReadablePadding(spacing.lg);
   const snackbarPadding = useReadablePadding();
+  // Keep the camera preview beside an active fold instead of splitting it across the hinge.
+  const { marginLeft: previewLeft, marginRight: previewRight } = usePaneMargins();
 
   if (!permission) {
     return <LoadingOverlay label={t('home:scanner.permissionCheckingLabel')} />;
@@ -87,10 +89,10 @@ export function BarcodeScannerScreen({ navigation }: Props) {
                 });
               }
         }
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { left: previewLeft, right: previewRight }]}
       />
 
-      <View style={[styles.overlay, overlayPadding]} pointerEvents="none">
+      <View testID="scanner-overlay" style={[styles.overlay, overlayPadding]} pointerEvents="none">
         <View style={styles.helpPillWrapper}>
           <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
           <Text style={styles.helpText}>{t('home:scanner.helpText')}</Text>

@@ -122,6 +122,7 @@ export function HistoryScreen({ navigation }: Props) {
       />
     ) : (
       <AdaptiveList
+        testID="history-list"
         data={entries}
         keyExtractor={getHistoryEntryId}
         margin={spacing.md}

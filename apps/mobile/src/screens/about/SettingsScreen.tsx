@@ -165,6 +165,7 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <ScrollView
+      testID="settings-scroll"
       style={styles.container}
       contentContainerStyle={[
         styles.contentContainer,

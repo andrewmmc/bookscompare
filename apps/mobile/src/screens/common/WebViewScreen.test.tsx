@@ -1,10 +1,12 @@
-import { Share } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { WebViewScreen } from './WebViewScreen';
 import { track } from '../../analytics';
 import { openExternalUrl } from '../../lib/linking';
 import { renderWithProviders } from '../../test/test-utils';
+import { setTestFold } from '../../test/reservedRegions';
+import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 import type { ReactNode } from 'react';
 
@@ -314,5 +316,42 @@ describe('WebViewScreen', () => {
       url: 'https://example.com',
     });
     await waitFor(() => expect(openExternalUrl).toHaveBeenCalledWith('https://example.com'));
+  });
+
+  describe('adaptive layout', () => {
+    const renderWebView = () =>
+      renderWithProviders(
+        <WebViewScreen
+          navigation={{ setOptions: jest.fn() } as never}
+          route={
+            {
+              key: 'SearchWebView',
+              name: 'SearchWebView',
+              params: { title: '測試頁面', url: 'https://example.com' },
+            } as never
+          }
+        />
+      );
+
+    it('fills a regular-width window when no fold is active', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      const screen = await renderWebView();
+
+      expect(StyleSheet.flatten(screen.getByTestId('mock-webview').props.style)).toMatchObject({
+        marginLeft: 0,
+        marginRight: 0,
+      });
+    });
+
+    it('keeps the page beside an active fold', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const screen = await renderWebView();
+
+      expect(StyleSheet.flatten(screen.getByTestId('mock-webview').props.style)).toMatchObject({
+        marginLeft: 0,
+        marginRight: 470,
+      });
+    });
   });
 });

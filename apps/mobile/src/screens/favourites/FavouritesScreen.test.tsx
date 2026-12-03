@@ -5,6 +5,8 @@ import { Alert } from 'react-native';
 import { FavouritesScreen } from './FavouritesScreen';
 import { track } from '../../analytics';
 import { renderWithProviders } from '../../test/test-utils';
+import { setTestFold } from '../../test/reservedRegions';
+import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 const mockUseFavourites = jest.fn();
 const mockMutate = jest.fn();
@@ -218,5 +220,65 @@ describe('FavouritesScreen', () => {
     const header = await renderWithProviders(headerRight!());
     expect(header.getByLabelText('排序')).toBeEnabled();
     expect(header.getByLabelText('全部清除')).toBeDisabled();
+  });
+
+  describe('adaptive layout', () => {
+    const renderList = async (options?: Parameters<typeof renderWithProviders>[1]) => {
+      mockUseFavourites.mockReturnValue({
+        data: [
+          { isbn: '9789861336275', title: '書一', addedAt: 4000 },
+          { isbn: '9781402894626', title: '書二', addedAt: 3000 },
+          { isbn: '9789573317241', title: '書三', addedAt: 2000 },
+          { isbn: '9789571374062', title: '書四', addedAt: 1000 },
+        ],
+        isLoading: false,
+      });
+      const screen = await renderWithProviders(
+        <FavouritesScreen
+          navigation={{ navigate: jest.fn(), setOptions: jest.fn() } as never}
+          route={{ key: 'Favourites', name: 'Favourites', params: undefined } as never}
+        />,
+        options
+      );
+      return screen.getByTestId('favourites-list');
+    };
+
+    it('keeps one column clear of a side rail on a phone-width window', async () => {
+      const list = await renderList({ safeAreaInsets: { right: 84 } });
+
+      expect(list.props.data).toHaveLength(4);
+      expect(list.props.contentContainerStyle).toMatchObject({
+        paddingLeft: 16,
+        paddingRight: 100,
+      });
+    });
+
+    it('lays entries out in two columns on a regular-width window', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      const list = await renderList();
+
+      expect(list.props.data).toHaveLength(2);
+    });
+
+    it('keeps two columns on either side of an active fold', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const list = await renderList();
+
+      expect(list.props.data).toHaveLength(2);
+      expect(list.props.contentContainerStyle).toMatchObject({ paddingLeft: 16, paddingRight: 16 });
+    });
+
+    it('uses a single column beside the fold when a side rail leaves too little room for two', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const list = await renderList({ safeAreaInsets: { right: 200 } });
+
+      expect(list.props.data).toHaveLength(4);
+      expect(list.props.contentContainerStyle).toMatchObject({
+        paddingLeft: 16,
+        paddingRight: 486,
+      });
+    });
   });
 });

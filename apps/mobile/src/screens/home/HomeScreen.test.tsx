@@ -1,8 +1,11 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 
 import { HomeScreen } from './HomeScreen';
 import { track } from '../../analytics';
 import { renderWithProviders } from '../../test/test-utils';
+import { setTestFold } from '../../test/reservedRegions';
+import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 jest.mock('../../analytics', () => ({
   track: jest.fn(),
@@ -234,5 +237,39 @@ describe('HomeScreen', () => {
 
     const nextIsbnInput = screen.getByPlaceholderText('ISBN 碼');
     expect(nextIsbnInput.props.autoFocus).toBe(false);
+  });
+
+  describe('adaptive layout', () => {
+    const renderHome = (options?: Parameters<typeof renderWithProviders>[1]) =>
+      renderWithProviders(
+        <HomeScreen
+          navigation={{ navigate: jest.fn() } as never}
+          route={{ key: 'Home', name: 'Home' } as never}
+        />,
+        options
+      );
+    const contentPadding = (screen: Awaited<ReturnType<typeof renderHome>>) =>
+      StyleSheet.flatten(screen.getByTestId('home-scroll').props.contentContainerStyle);
+
+    it('keeps the form clear of a side rail on a phone-width window', async () => {
+      const screen = await renderHome({ safeAreaInsets: { right: 84 } });
+
+      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 108 });
+    });
+
+    it('centres the form at a readable width on a regular-width window', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      const screen = await renderHome();
+
+      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 154, paddingRight: 154 });
+    });
+
+    it('keeps the form beside an active fold', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+      const screen = await renderHome();
+
+      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 494 });
+    });
   });
 });

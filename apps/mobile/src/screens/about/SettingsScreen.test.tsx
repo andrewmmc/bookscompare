@@ -1,8 +1,10 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { SettingsScreen, shouldShowIcloudSyncSetting } from './SettingsScreen';
 import { renderWithProviders } from '../../test/test-utils';
+import { setTestFold } from '../../test/reservedRegions';
+import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 import type { Preferences } from '../../lib/preferences';
 
@@ -305,6 +307,31 @@ describe('SettingsScreen', () => {
       expect(mockResetAppData).toHaveBeenCalledTimes(1);
       expect(mockSetQueryData).toHaveBeenCalledWith(['history'], []);
       expect(mockSetQueryData).toHaveBeenCalledWith(['favourites'], []);
+    });
+  });
+
+  describe('adaptive layout', () => {
+    const contentPadding = async () => {
+      const screen = await renderWithProviders(
+        <SettingsScreen
+          navigation={{} as never}
+          route={{ key: 'Settings', name: 'Settings' } as never}
+        />
+      );
+      return StyleSheet.flatten(screen.getByTestId('settings-scroll').props.contentContainerStyle);
+    };
+
+    it('centres content at a readable width on a regular-width window', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+
+      expect(await contentPadding()).toMatchObject({ paddingLeft: 130, paddingRight: 130 });
+    });
+
+    it('keeps content beside an active fold', async () => {
+      setTestWindowSize(WIDE_WINDOW);
+      setTestFold();
+
+      expect(await contentPadding()).toMatchObject({ paddingLeft: 0, paddingRight: 470 });
     });
   });
 });

@@ -31,6 +31,11 @@ export interface AdaptiveLayout {
   columns: HorizontalSpan[];
   /** Span for a single column of content that must stay clear of the fold and the side rail. */
   readable: HorizontalSpan;
+  /**
+   * Span for full-bleed views (web views, camera previews) that handle their own safe area but
+   * must not cross the fold: the wider side of an active fold, otherwise the whole window.
+   */
+  pane: HorizontalSpan;
 }
 
 export interface ColumnLayout {
@@ -48,8 +53,6 @@ export interface SpanPadding {
 }
 
 const spanWidth = (span: HorizontalSpan) => span.end - span.start;
-
-const widerSpan = (a: HorizontalSpan, b: HorizontalSpan) => (spanWidth(b) > spanWidth(a) ? b : a);
 
 function centeredGutter(center: number, width: number): HorizontalSpan {
   return { start: center - width / 2, end: center + width / 2 };
@@ -72,6 +75,7 @@ export function computeAdaptiveLayout({
   fold,
 }: AdaptiveLayoutInput): AdaptiveLayout {
   const safe: HorizontalSpan = { start: insets.left, end: windowWidth - insets.right };
+  const fullWindow: HorizontalSpan = { start: 0, end: windowWidth };
   const isRegularWidth = windowWidth >= REGULAR_WIDTH_MIN;
 
   if (fold && fold.end > safe.start && fold.start < safe.end) {
@@ -85,20 +89,23 @@ export function computeAdaptiveLayout({
         : centeredGutter((foldInSafeArea.start + foldInSafeArea.end) / 2, MIN_COLUMN_GUTTER);
     const leading = { start: safe.start, end: Math.max(safe.start, gutter.start) };
     const trailing = { start: Math.min(safe.end, gutter.end), end: safe.end };
-    const pane = widerSpan(leading, trailing);
+    const leadingIsWider = spanWidth(leading) >= spanWidth(trailing);
     const fitsTwoPanes =
       spanWidth(leading) >= MIN_PANE_WIDTH && spanWidth(trailing) >= MIN_PANE_WIDTH;
 
     return {
       windowWidth,
       isRegularWidth,
-      columns: fitsTwoPanes ? [leading, trailing] : [pane],
-      readable: pane,
+      columns: fitsTwoPanes ? [leading, trailing] : [leadingIsWider ? leading : trailing],
+      readable: leadingIsWider ? leading : trailing,
+      pane: leadingIsWider
+        ? { start: 0, end: Math.max(0, gutter.start) }
+        : { start: Math.min(windowWidth, gutter.end), end: windowWidth },
     };
   }
 
   if (!isRegularWidth) {
-    return { windowWidth, isRegularWidth, columns: [safe], readable: safe };
+    return { windowWidth, isRegularWidth, columns: [safe], readable: safe, pane: fullWindow };
   }
 
   // Splitting at the window centre keeps the gutter where iPhone Duo's hinge folds, so the
@@ -116,6 +123,7 @@ export function computeAdaptiveLayout({
     isRegularWidth,
     columns: fitsTwoPanes ? [leading, trailing] : [safe],
     readable: { start: readableStart, end: readableStart + readableWidth },
+    pane: fullWindow,
   };
 }
 

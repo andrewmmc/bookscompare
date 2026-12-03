@@ -57,3 +57,16 @@ export function useReadablePadding(margin = 0): SpanPadding {
     [readable, windowWidth, margin]
   );
 }
+
+/**
+ * Horizontal margins that shrink a full-bleed view (web view, camera preview) to the pane beside
+ * an active fold. Zero when there is no fold, so the view still fills the window.
+ */
+export function usePaneMargins(): { marginLeft: number; marginRight: number } {
+  const { pane, windowWidth } = useAdaptiveLayout();
+  const { paddingLeft, paddingRight } = getSpanPadding(pane, windowWidth);
+  return useMemo(
+    () => ({ marginLeft: paddingLeft, marginRight: paddingRight }),
+    [paddingLeft, paddingRight]
+  );
+}
