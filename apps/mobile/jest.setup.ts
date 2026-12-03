@@ -1,11 +1,13 @@
 import 'react-native-gesture-handler/jestSetup';
 
+import { resetTestFold } from './src/test/reservedRegions';
 import { resetTestWindowSize } from './src/test/windowSize';
 
 // React Native's Jest preset reports a 750pt-wide window; tests default to an iPhone-sized one.
 resetTestWindowSize();
 afterEach(() => {
   resetTestWindowSize();
+  resetTestFold();
 });
 
 jest.mock(
@@ -45,5 +47,5 @@ jest.mock('expo-clipboard', () => ({
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+  require('@react-native-async-storage/async-storage/jest')
 );
