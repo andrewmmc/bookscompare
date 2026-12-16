@@ -1,5 +1,5 @@
 import { Share, StyleSheet } from 'react-native';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { cleanup, fireEvent, waitFor } from '@testing-library/react-native';
 
 import { WebViewScreen } from './WebViewScreen';
 import { track } from '../../analytics';
@@ -61,6 +61,8 @@ describe('WebViewScreen', () => {
   });
 
   afterEach(() => {
+    // Unmount before `jest.setup.ts` resets the window, so the resize does not re-render outside act.
+    cleanup();
     jest.restoreAllMocks();
   });
 
@@ -319,7 +321,7 @@ describe('WebViewScreen', () => {
   });
 
   describe('adaptive layout', () => {
-    const renderWebView = () =>
+    const renderWebView = (options?: Parameters<typeof renderWithProviders>[1]) =>
       renderWithProviders(
         <WebViewScreen
           navigation={{ setOptions: jest.fn() } as never}
@@ -330,8 +332,17 @@ describe('WebViewScreen', () => {
               params: { title: '測試頁面', url: 'https://example.com' },
             } as never
           }
-        />
+        />,
+        options
       );
+    const webViewStyle = (screen: Awaited<ReturnType<typeof renderWebView>>) =>
+      StyleSheet.flatten(screen.getByTestId('mock-webview').props.style);
+
+    it('keeps the page clear of a side rail', async () => {
+      const screen = await renderWebView({ safeAreaInsets: { right: 84 } });
+
+      expect(webViewStyle(screen)).toMatchObject({ marginLeft: 0, marginRight: 84 });
+    });
 
     it('fills a regular-width window when no fold is active', async () => {
       setTestWindowSize(WIDE_WINDOW);

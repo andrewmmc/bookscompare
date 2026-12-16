@@ -7,7 +7,7 @@ import { WebView } from 'react-native-webview';
 import { track } from '../../analytics';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadingOverlay } from '../../components/LoadingOverlay';
-import { useBottomBarInset, usePaneMargins } from '../../layout/useAdaptiveLayout';
+import { useBottomBarInset, useSafePaneMargins } from '../../layout/useAdaptiveLayout';
 import { getSecureWebOrigin, openExternalUrl } from '../../lib/linking';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -26,14 +26,52 @@ type Props =
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
+export function ShareButton({ title, url }: { title: string; url: string }) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  return (
+    <Pressable
+      accessibilityLabel={t('common:webview.shareAccessibility')}
+      accessibilityRole="button"
+      hitSlop={12}
+      onPress={() => {
+        track('webview_share');
+        void Share.share({ title, message: url, url }).catch(() => {
+          // Fall back to opening the URL externally if sharing is unavailable.
+          void openExternalUrl(url);
+        });
+      }}
+      style={({ pressed }) => [styles.headerButton, pressed && styles.headerButtonPressed]}
+    >
+      <Ionicons color={colors.navigationAction} name="share-outline" size={22} />
+    </Pressable>
+  );
+}
+
 export function WebViewScreen({ navigation, route }: Props) {
+  const { title, url, showOptions } = route.params;
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title,
+      ...(showOptions ? { headerRight: () => <ShareButton title={title} url={url} /> } : {}),
+    });
+  }, [navigation, showOptions, title, url]);
+
+  return <WebPage key={url} url={url} />;
+}
+
+/** In-app page for `url`. Key it by `url` so its load state resets when the page changes. */
+export function WebPage({ url }: { url: string }) {
   const { t } = useTranslation('common');
   const { colors, scheme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const bottomBarInset = useBottomBarInset();
-  // Web pages can't avoid the fold themselves, so keep the page beside an active fold.
-  const paneMargins = usePaneMargins();
-  const initialOrigin = useMemo(() => getSecureWebOrigin(route.params.url), [route.params.url]);
+  // Web pages can't avoid the fold or the side rail themselves, so keep the page clear of both.
+  const paneMargins = useSafePaneMargins();
+  const initialOrigin = useMemo(() => getSecureWebOrigin(url), [url]);
   const [loadState, setLoadState] = useState<LoadState>(initialOrigin ? 'loading' : 'error');
   const injectedJavaScript = useMemo(
     () => `
@@ -52,48 +90,6 @@ export function WebViewScreen({ navigation, route }: Props) {
     [colors.canvas, scheme]
   );
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: route.params.title,
-      ...(route.params.showOptions
-        ? {
-            headerRight: () => (
-              <Pressable
-                accessibilityLabel={t('common:webview.shareAccessibility')}
-                accessibilityRole="button"
-                hitSlop={12}
-                onPress={() => {
-                  track('webview_share');
-                  void Share.share({
-                    title: route.params.title,
-                    message: route.params.url,
-                    url: route.params.url,
-                  }).catch(() => {
-                    // Fall back to opening the URL externally if sharing is unavailable.
-                    void openExternalUrl(route.params.url);
-                  });
-                }}
-                style={({ pressed }) => [
-                  styles.headerButton,
-                  pressed && styles.headerButtonPressed,
-                ]}
-              >
-                <Ionicons color={colors.navigationAction} name="share-outline" size={22} />
-              </Pressable>
-            ),
-          }
-        : {}),
-    });
-  }, [
-    navigation,
-    route.params.showOptions,
-    route.params.title,
-    route.params.url,
-    colors,
-    styles,
-    t,
-  ]);
-
   if (loadState === 'not-found') {
     return (
       <EmptyState
@@ -101,7 +97,7 @@ export function WebViewScreen({ navigation, route }: Props) {
         title={t('common:webview.notFoundTitle')}
         description={t('common:webview.notFoundDescription')}
         actionLabel={t('common:webview.notFoundAction')}
-        onAction={() => void openExternalUrl(route.params.url)}
+        onAction={() => void openExternalUrl(url)}
         containerStyle={styles.container}
       />
     );
@@ -114,7 +110,7 @@ export function WebViewScreen({ navigation, route }: Props) {
         title={t('common:webview.errorTitle')}
         description={t('common:webview.errorDescription')}
         actionLabel={t('common:webview.errorAction')}
-        onAction={() => void openExternalUrl(route.params.url)}
+        onAction={() => void openExternalUrl(url)}
         containerStyle={styles.container}
       />
     );
@@ -148,7 +144,7 @@ export function WebViewScreen({ navigation, route }: Props) {
         injectedJavaScriptBeforeContentLoaded={injectedJavaScript}
         injectedJavaScript={injectedJavaScript}
         forceDarkOn={scheme === 'dark'}
-        source={{ uri: route.params.url }}
+        source={{ uri: url }}
         style={[styles.webview, paneMargins, { marginBottom: bottomBarInset }]}
       />
       {loadState === 'loading' ? <LoadingOverlay label={t('common:webview.loadingLabel')} /> : null}

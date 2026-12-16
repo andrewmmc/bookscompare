@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -19,34 +19,30 @@ import { EmptyState } from '../../components/EmptyState';
 import { track } from '../../analytics';
 import { featureFlags } from '../../config/featureFlags';
 import { getSpanPadding } from '../../layout/adaptiveLayout';
-import { PaneHeader } from '../../layout/PaneHeader';
-import { SplitPanes } from '../../layout/SplitPanes';
+import { PaneBackButton, PaneHeader } from '../../layout/PaneHeader';
+import { SplitPane, SplitPanes } from '../../layout/SplitPanes';
 import { useReadablePadding, useSplitPaneLayouts } from '../../layout/useAdaptiveLayout';
 import { spacing } from '../../theme/spacing';
 import { useTheme } from '../../theme/ThemeProvider';
 import { typography } from '../../theme/typography';
+import { ShareButton, WebPage } from '../common/WebViewScreen';
 import { HistoryButton } from './HistoryButton';
-import { SearchResultScreen } from './SearchResultScreen';
+import { SearchResultPane } from './SearchResultPane';
 
 import { normalizeIsbn, isValidIsbn } from '@bookscompare/contracts';
-import type { NativeStackNavigationOptions, NativeStackScreenProps } from 'expo-router';
+import type { NativeStackScreenProps } from 'expo-router';
 import type { ThemeColors } from '../../theme/colors';
-import type { HomeStackParamList, SearchResultParams } from '../../navigation/types';
+import type {
+  HomeStackParamList,
+  SearchResultParams,
+  WebViewScreenParams,
+} from '../../navigation/types';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'index'>;
 
 type SearchMode = 'isbn' | 'title';
 
-type HeaderItem = NonNullable<NativeStackNavigationOptions['headerRight']>;
-
 const TITLE_MAX_LENGTH = 100;
-
-// Re-renders of the home screen, such as the result's own header actions changing, must not
-// re-render the result: its header effect would set the actions again and loop.
-const ResultPane = memo(SearchResultScreen);
-
-const searchKey = (params: SearchResultParams) =>
-  'isbn' in params ? `isbn:${params.isbn}` : `title:${params.title}`;
 
 interface SegmentedToggleProps<T extends string> {
   value: T;
@@ -103,22 +99,35 @@ export function HomeScreen({ navigation, route }: Props) {
     ? getSpanPadding(splitLayouts.leading.readable, splitLayouts.leading.windowWidth, spacing.lg)
     : windowPadding;
   const isSplit = splitLayouts !== null;
-  const selection = route.params;
-  const resultRoute = useMemo(() => selection && { params: selection }, [selection]);
+  const params = route.params;
+  const selectedIsbn = params && 'isbn' in params ? params.isbn : undefined;
+  const selectedTitle = params && 'title' in params ? params.title : undefined;
+  const selection = useMemo<SearchResultParams | undefined>(() => {
+    if (selectedIsbn !== undefined) {
+      return { isbn: selectedIsbn };
+    }
+    return selectedTitle !== undefined ? { title: selectedTitle } : undefined;
+  }, [selectedIsbn, selectedTitle]);
+  const pageUrl = params?.pageUrl;
+  const pageTitle = params?.pageTitle ?? '';
+  const page = useMemo<WebViewScreenParams | undefined>(
+    () =>
+      selection && pageUrl ? { title: pageTitle, url: pageUrl, showOptions: true } : undefined,
+    [pageTitle, pageUrl, selection]
+  );
   const wasSplit = useRef(isSplit);
-  const [resultActions, setResultActions] = useState<HeaderItem | null>(null);
-  // The result pane sets its header actions on this navigation; they show in the pane's own bar.
-  const resultNavigation = useMemo(
-    () => ({
-      navigate: navigation.navigate,
-      setOptions: ({ headerRight }: Partial<NativeStackNavigationOptions>) =>
-        setResultActions(() => headerRight ?? null),
-    }),
-    [navigation]
+  // While split, a store page opens beside the result, which moves to the leading pane.
+  const openPage = useCallback(
+    (next: WebViewScreenParams) => {
+      if (selection) {
+        navigation.replaceParams({ ...selection, pageTitle: next.title, pageUrl: next.url });
+      }
+    },
+    [navigation, selection]
   );
 
-  // Like a collapsing split view: folding pushes the shown result, and unfolding moves a pushed
-  // result back beside the form.
+  // Like a collapsing split view: folding pushes the shown result (and page), and unfolding moves
+  // pushed ones back into the panes.
   useEffect(() => {
     if (wasSplit.current === isSplit) {
       return;
@@ -127,17 +136,28 @@ export function HomeScreen({ navigation, route }: Props) {
 
     if (!isSplit) {
       if (selection && navigation.isFocused()) {
+        navigation.replaceParams(selection);
         navigation.navigate('SearchResult', selection);
+        if (page) {
+          navigation.navigate('SearchWebView', page);
+        }
       }
       return;
     }
 
     const { routes } = navigation.getState();
-    const top = routes[1];
-    if (routes.length === 2 && top?.name === 'SearchResult' && top.params) {
-      navigation.popTo('index', top.params as SearchResultParams);
+    const [, result, webPage] = routes;
+    if (result?.name !== 'SearchResult' || !result.params || routes.length > 3) {
+      return;
     }
-  }, [isSplit, navigation, selection]);
+    const resultParams = result.params as SearchResultParams;
+    if (routes.length === 2) {
+      navigation.popTo('index', resultParams);
+    } else if (webPage?.name === 'SearchWebView' && webPage.params) {
+      const { title: pageTitle, url: pageUrl } = webPage.params as WebViewScreenParams;
+      navigation.popTo('index', { ...resultParams, pageTitle, pageUrl });
+    }
+  }, [isSplit, navigation, page, selection]);
 
   // The stack header would span both panes, so each pane shows its own bar instead.
   useLayoutEffect(() => {
@@ -299,45 +319,59 @@ export function HomeScreen({ navigation, route }: Props) {
     return form;
   }
 
+  // Panes keep their keys while their slots change, so the result moves beside a page without
+  // remounting, and the form keeps its input while hidden.
   return (
-    <SplitPanes
-      layouts={splitLayouts}
-      leading={
-        <>
-          <PaneHeader
-            testID="split-leading-header"
-            large
-            title={t('navigation:navigation.home')}
-            trailing={<HistoryButton onPress={() => navigation.navigate('History')} />}
+    <SplitPanes layouts={splitLayouts}>
+      <SplitPane
+        key="form"
+        testID="split-form-pane"
+        slot={page ? 'hidden' : 'leading'}
+        style={styles.formPane}
+      >
+        <PaneHeader
+          testID="split-leading-header"
+          large
+          title={t('navigation:navigation.home')}
+          trailing={<HistoryButton onPress={() => navigation.navigate('History')} />}
+        />
+        {form}
+      </SplitPane>
+      <SplitPane
+        key="result"
+        testID="split-result-pane"
+        slot={page ? 'leading' : 'trailing'}
+        style={styles.resultPane}
+      >
+        {selection ? (
+          <SearchResultPane
+            params={selection}
+            onOpenPage={openPage}
+            leading={
+              page ? (
+                <PaneBackButton onPress={() => navigation.replaceParams(selection)} />
+              ) : undefined
+            }
           />
-          {form}
-        </>
-      }
-      trailing={
-        resultRoute ? (
-          <>
-            <PaneHeader
-              testID="split-trailing-header"
-              title={t('navigation:navigation.searchResult')}
-              trailing={resultActions?.({ tintColor: colors.navigationAction, canGoBack: false })}
-            />
-            <ResultPane
-              key={searchKey(resultRoute.params)}
-              navigation={resultNavigation}
-              route={resultRoute}
-            />
-          </>
         ) : (
           <EmptyState
             icon="book-outline"
             title={t('home:home.resultPlaceholderTitle')}
             description={t('home:home.resultPlaceholderDescription')}
           />
-        )
-      }
-      leadingStyle={styles.formPane}
-      trailingStyle={styles.resultPane}
-    />
+        )}
+      </SplitPane>
+      {page ? (
+        <SplitPane key="page" testID="split-page-pane" slot="trailing" style={styles.formPane}>
+          <PaneHeader
+            testID="web-page-pane-header"
+            title={page.title}
+            trailing={<ShareButton title={page.title} url={page.url} />}
+          />
+          <WebPage key={page.url} url={page.url} />
+        </SplitPane>
+      ) : null}
+    </SplitPanes>
   );
 }
 

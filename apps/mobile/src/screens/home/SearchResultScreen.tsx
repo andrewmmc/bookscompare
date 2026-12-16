@@ -34,13 +34,18 @@ import {
 
 import type { BookOffer } from '@bookscompare/contracts';
 import type { AdaptiveListItemInfo } from '../../layout/AdaptiveList';
-import type { NativeStackNavigationProp } from 'expo-router';
+import type { NativeStackNavigationOptions } from 'expo-router';
 import type { ThemeColors } from '../../theme/colors';
-import type { SearchResultParams, SearchResultRoutes } from '../../navigation/types';
+import type { SearchResultParams, WebViewScreenParams } from '../../navigation/types';
 
-/** Also rendered in the trailing pane of the home screen, with the home screen's navigation. */
+/** Also rendered in a split-view pane (see `SearchResultPane`), with navigation for that pane. */
+export interface SearchResultNavigation {
+  navigate(screen: 'SearchWebView', params: WebViewScreenParams): void;
+  setOptions(options: Partial<NativeStackNavigationOptions>): void;
+}
+
 interface Props {
-  navigation: Pick<NativeStackNavigationProp<SearchResultRoutes>, 'navigate' | 'setOptions'>;
+  navigation: SearchResultNavigation;
   route: { params: SearchResultParams };
 }
 

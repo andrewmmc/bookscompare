@@ -36,6 +36,11 @@ export interface AdaptiveLayout {
    * must not cross the fold: the wider side of an active fold, otherwise the whole window.
    */
   pane: HorizontalSpan;
+  /**
+   * `pane` without the horizontal safe area (side rail), for full-bleed views that cannot inset
+   * their own content, such as web pages.
+   */
+  safePane: HorizontalSpan;
 }
 
 export interface ColumnLayout {
@@ -109,11 +114,19 @@ export function computeAdaptiveLayout({
       pane: leadingIsWider
         ? { start: 0, end: Math.max(0, gutter.start) }
         : { start: Math.min(windowWidth, gutter.end), end: windowWidth },
+      safePane: leadingIsWider ? leading : trailing,
     };
   }
 
   if (!isRegularWidth) {
-    return { windowWidth, isRegularWidth, columns: [safe], readable: safe, pane: fullWindow };
+    return {
+      windowWidth,
+      isRegularWidth,
+      columns: [safe],
+      readable: safe,
+      pane: fullWindow,
+      safePane: safe,
+    };
   }
 
   // Splitting at the window centre keeps the gutter where iPhone Duo's hinge folds, so the
@@ -132,6 +145,7 @@ export function computeAdaptiveLayout({
     columns: fitsTwoPanes ? [leading, trailing] : [safe],
     readable: { start: readableStart, end: readableStart + readableWidth },
     pane: fullWindow,
+    safePane: safe,
   };
 }
 
@@ -149,6 +163,7 @@ export function computePaneLayout(
     columns: [content],
     readable: { start: readableStart, end: readableStart + readableWidth },
     pane,
+    safePane: content,
   };
 }
 

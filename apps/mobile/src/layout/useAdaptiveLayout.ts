@@ -99,3 +99,16 @@ export function usePaneMargins(): { marginLeft: number; marginRight: number } {
     [paddingLeft, paddingRight]
   );
 }
+
+/**
+ * Horizontal margins that keep a full-bleed view that cannot inset its own content (a web page)
+ * clear of both an active fold and the side rail.
+ */
+export function useSafePaneMargins(): { marginLeft: number; marginRight: number } {
+  const { safePane, windowWidth } = useAdaptiveLayout();
+  const { paddingLeft, paddingRight } = getSpanPadding(safePane, windowWidth);
+  return useMemo(
+    () => ({ marginLeft: paddingLeft, marginRight: paddingRight }),
+    [paddingLeft, paddingRight]
+  );
+}

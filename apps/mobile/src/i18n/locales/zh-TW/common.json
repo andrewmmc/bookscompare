@@ -28,5 +28,8 @@
   },
   "actionSheet": {
     "selectedPrefix": "✓ "
+  },
+  "navigation": {
+    "back": "返回"
   }
 }

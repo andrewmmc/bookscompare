@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { act, cleanup, fireEvent, within } from '@testing-library/react-native';
 
@@ -11,23 +12,51 @@ jest.mock('../../analytics', () => ({
   track: jest.fn(),
 }));
 
+const mockResultMounted = jest.fn();
+
 jest.mock('./SearchResultScreen', () => {
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  const { useLayoutEffect } = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { useEffect, useLayoutEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     SearchResultScreen: ({
       navigation,
       route,
     }: {
-      navigation: { setOptions: (options: object) => void };
+      navigation: {
+        navigate: (screen: string, params: object) => void;
+        setOptions: (options: object) => void;
+      };
       route: { params: object };
     }) => {
+      useEffect(() => {
+        mockResultMounted();
+      }, []);
       // Like the real screen, whose header effect depends on values that change every render.
       useLayoutEffect(() => {
         navigation.setOptions({ headerRight: () => <Text>result-actions</Text> });
       });
-      return <Text testID="search-result-pane">{JSON.stringify(route.params)}</Text>;
+      return (
+        <Pressable
+          testID="search-result-pane"
+          onPress={() =>
+            navigation.navigate('SearchWebView', {
+              title: '博客來 - 書',
+              url: 'https://example.com/book',
+              showOptions: true,
+            })
+          }
+        >
+          <Text>{JSON.stringify(route.params)}</Text>
+        </Pressable>
+      );
     },
+  };
+});
+
+jest.mock('react-native-webview', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    WebView: ({ style }: { style?: object }) => <View testID="mock-webview" style={style} />,
   };
 });
 
@@ -286,7 +315,7 @@ describe('HomeScreen', () => {
       setTestWindowSize(WIDE_WINDOW);
       const screen = await renderHome();
 
-      expect(screen.getByTestId('split-leading-pane')).toHaveStyle({ width: 450 });
+      expect(screen.getByTestId('split-form-pane')).toHaveStyle({ left: 0, width: 450 });
       expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 32 });
     });
 
@@ -310,13 +339,31 @@ describe('HomeScreen', () => {
       isFocused: jest.fn(() => true),
       getState: jest.fn(() => ({ routes })),
     });
-    const renderSplitHome = (navigation: ReturnType<typeof createNavigation>, params?: object) =>
-      renderWithProviders(
+    type SplitNavigation = ReturnType<typeof createNavigation>;
+    // Applies `replaceParams` to the route, as the router does.
+    function SplitHome({
+      navigation,
+      initialParams,
+    }: {
+      navigation: SplitNavigation;
+      initialParams: object | undefined;
+    }) {
+      const [params, setParams] = useState(initialParams);
+      useLayoutEffect(() => {
+        navigation.replaceParams.mockImplementation((next: object) => setParams(next));
+      }, [navigation]);
+      return (
         <HomeScreen
           navigation={navigation as never}
           route={{ key: 'index', name: 'index', params } as never}
         />
       );
+    }
+    const renderSplitHome = (
+      navigation: SplitNavigation,
+      params?: object,
+      options?: Parameters<typeof renderWithProviders>[1]
+    ) => renderWithProviders(<SplitHome navigation={navigation} initialParams={params} />, options);
 
     beforeEach(() => {
       setTestWindowSize(WIDE_WINDOW);
@@ -330,7 +377,7 @@ describe('HomeScreen', () => {
       expect(
         within(screen.getByTestId('split-leading-header')).getByText('好書價 BooksCompare')
       ).toBeOnTheScreen();
-      const trailingHeader = screen.getByTestId('split-trailing-header');
+      const trailingHeader = screen.getByTestId('search-result-pane-header');
       expect(within(trailingHeader).getByText('搜尋結果')).toBeOnTheScreen();
       expect(within(trailingHeader).getByText('result-actions')).toBeOnTheScreen();
       expect(navigation.setOptions).not.toHaveBeenCalledWith(
@@ -398,6 +445,86 @@ describe('HomeScreen', () => {
       await act(() => setTestWindowSize(WIDE_WINDOW));
 
       expect(navigation.popTo).toHaveBeenCalledWith('index', { title: '設計' });
+    });
+
+    describe('with a store page open', () => {
+      const result = { isbn: '9781402894626' };
+      const page = { pageTitle: '博客來 - 書', pageUrl: 'https://example.com/book' };
+
+      it('moves the result beside the page without remounting it', async () => {
+        const navigation = createNavigation();
+        const screen = await renderSplitHome(navigation, result);
+        await fireEvent.changeText(screen.getByPlaceholderText('ISBN 碼'), '978');
+
+        await fireEvent.press(screen.getByTestId('search-result-pane'));
+
+        expect(navigation.replaceParams).toHaveBeenCalledWith({ ...result, ...page });
+        expect(navigation.navigate).not.toHaveBeenCalled();
+        expect(screen.getByTestId('split-result-pane')).toHaveStyle({ left: 0, width: 450 });
+        expect(screen.getByTestId('split-form-pane', { includeHiddenElements: true })).toHaveStyle({
+          display: 'none',
+        });
+        const pagePane = screen.getByTestId('split-page-pane');
+        expect(pagePane).toHaveStyle({ left: 450 });
+        expect(within(pagePane).getByText('博客來 - 書')).toBeOnTheScreen();
+        expect(within(pagePane).getByTestId('mock-webview')).toBeOnTheScreen();
+        expect(mockResultMounted).toHaveBeenCalledTimes(1);
+        expect(screen.getByDisplayValue('978', { includeHiddenElements: true })).toBeOnTheScreen();
+      });
+
+      it('closes the page from the result pane bar', async () => {
+        const navigation = createNavigation();
+        const screen = await renderSplitHome(navigation, { ...result, ...page });
+
+        await fireEvent.press(screen.getByLabelText('返回'));
+
+        expect(navigation.replaceParams).toHaveBeenLastCalledWith(result);
+        expect(screen.queryByTestId('split-page-pane')).not.toBeOnTheScreen();
+        expect(screen.getByTestId('split-result-pane')).toHaveStyle({ left: 450 });
+        expect(mockResultMounted).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the page within its pane and clear of a side rail', async () => {
+        const screen = await renderSplitHome(
+          createNavigation(),
+          { ...result, ...page },
+          { safeAreaInsets: { right: 84 } }
+        );
+
+        expect(StyleSheet.flatten(screen.getByTestId('mock-webview').props.style)).toMatchObject({
+          marginLeft: 8,
+          marginRight: 84,
+        });
+      });
+
+      it('pushes the result and the page when the window narrows', async () => {
+        const navigation = createNavigation();
+        await renderSplitHome(navigation, { ...result, ...page });
+
+        await act(() => setTestWindowSize(PHONE_WINDOW));
+
+        expect(navigation.replaceParams).toHaveBeenCalledWith(result);
+        expect(navigation.navigate).toHaveBeenNthCalledWith(1, 'SearchResult', result);
+        expect(navigation.navigate).toHaveBeenNthCalledWith(2, 'SearchWebView', {
+          title: page.pageTitle,
+          url: page.pageUrl,
+          showOptions: true,
+        });
+      });
+
+      it('moves a pushed result and page into the panes when the window widens', async () => {
+        setTestWindowSize(PHONE_WINDOW);
+        const navigation = createNavigation([
+          { name: 'index' },
+          { name: 'SearchResult', params: result },
+          { name: 'SearchWebView', params: { title: page.pageTitle, url: page.pageUrl } },
+        ]);
+        await renderSplitHome(navigation);
+
+        await act(() => setTestWindowSize(WIDE_WINDOW));
+
+        expect(navigation.popTo).toHaveBeenCalledWith('index', { ...result, ...page });
+      });
     });
   });
 });

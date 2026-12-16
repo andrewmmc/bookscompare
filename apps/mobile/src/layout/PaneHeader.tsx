@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing } from '../theme/spacing';
@@ -14,6 +16,8 @@ interface PaneHeaderProps {
   title: string;
   /** Large title, for the pane a tab opens on. */
   large?: boolean;
+  /** Bar button before the title, such as `PaneBackButton`. */
+  leading?: ReactNode;
   /** Bar buttons, grouped on one glass capsule like native header items. */
   trailing?: ReactNode;
   testID?: string;
@@ -46,7 +50,25 @@ function BarButtonGroup({ children }: { children: ReactNode }) {
  * Top bar for one pane of `SplitPanes`, in place of the stack header, which would span both panes.
  * Keep it inside the pane so it stays within the pane's columns and below the status bar.
  */
-export function PaneHeader({ title, large = false, trailing, testID }: PaneHeaderProps) {
+/** Back button for a pane bar, in place of the stack header's. */
+export function PaneBackButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityLabel={t('common:navigation.back')}
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
+    >
+      <Ionicons color={colors.ink} name="chevron-back" size={24} />
+    </Pressable>
+  );
+}
+
+export function PaneHeader({ title, large = false, leading, trailing, testID }: PaneHeaderProps) {
   const { colors } = useTheme();
   const { top } = useSafeAreaInsets();
   const layout = useAdaptiveLayout();
@@ -58,6 +80,7 @@ export function PaneHeader({ title, large = false, trailing, testID }: PaneHeade
       testID={testID}
       style={[styles.bar, padding, { paddingTop: Math.max(top, spacing.md) + spacing.sm }]}
     >
+      {leading ? <BarButtonGroup>{leading}</BarButtonGroup> : null}
       <Text
         accessibilityRole="header"
         numberOfLines={1}
@@ -93,6 +116,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backButtonPressed: {
+    opacity: 0.6,
   },
   groupFallback: {
     shadowOpacity: 0.12,
