@@ -1,7 +1,7 @@
 {
   "name": "@bookscompare/mobile",
   "private": true,
-  "version": "2.11.0",
+  "version": "2.12.0",
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start --clear",
