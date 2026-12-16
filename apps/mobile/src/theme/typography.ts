@@ -6,12 +6,6 @@ function textStyle(style: TextStyle): TextStyle {
 
 // iOS 26 type scale (SF Pro inspired). Sizes/weights mirror Apple HIG.
 export const typography = {
-  largeTitle: textStyle({
-    fontSize: 34,
-    lineHeight: 41,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  }),
   title2: textStyle({
     fontSize: 22,
     lineHeight: 28,
