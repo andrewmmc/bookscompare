@@ -37,7 +37,7 @@ jest.mock('expo-camera', () => ({
   useCameraPermissions: (...args: unknown[]) => mockUseCameraPermissions(...args),
 }));
 
-function renderScanner(navigation: { replace?: jest.Mock }) {
+function renderScanner(navigation: { replace?: jest.Mock; popTo?: jest.Mock }) {
   return renderWithProviders(
     <BarcodeScannerScreen
       navigation={navigation as never}
@@ -68,6 +68,20 @@ describe('BarcodeScannerScreen', () => {
       isbn: '9781402894626',
     });
     expect(mockTrack).toHaveBeenCalledWith('barcode_scanner_valid_barcode', { isbnLength: 13 });
+  });
+
+  it('shows the scanned ISBN beside the search form on a two-pane window', async () => {
+    setTestWindowSize(WIDE_WINDOW);
+    mockUseCameraPermissions.mockReturnValue([{ granted: true }, jest.fn()]);
+
+    const navigation = { replace: jest.fn(), popTo: jest.fn() };
+    const screen = await renderScanner(navigation);
+
+    await fireEvent.press(screen.getByTestId('camera-view'));
+
+    expect(navigation.popTo).toHaveBeenCalledWith('index', { isbn: '9781402894626' });
+    expect(navigation.replace).not.toHaveBeenCalled();
+    screen.unmount();
   });
 
   it('shows a loading state while the permission is still resolving', async () => {

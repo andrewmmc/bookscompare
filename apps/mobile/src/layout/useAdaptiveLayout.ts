@@ -1,11 +1,21 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { useReservedRegions } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { computeAdaptiveLayout, findVerticalFold, getSpanPadding } from './adaptiveLayout';
+import {
+  computeAdaptiveLayout,
+  findVerticalFold,
+  getSpanPadding,
+  getSplitPaneLayouts,
+} from './adaptiveLayout';
 
-import type { AdaptiveLayout, SpanPadding } from './adaptiveLayout';
+import type { AdaptiveLayout, SpanPadding, SplitPaneLayouts } from './adaptiveLayout';
+
+const PaneLayoutContext = createContext<AdaptiveLayout | null>(null);
+
+/** Lays out descendants within one pane of a split view instead of the whole window. */
+export const PaneLayoutProvider = PaneLayoutContext.Provider;
 
 /**
  * Live layout for the current window: re-computes when the window resizes (iPhone Duo folding
@@ -14,7 +24,7 @@ import type { AdaptiveLayout, SpanPadding } from './adaptiveLayout';
  *
  * Requires a `ReservedRegionsProvider` covering the window (see `src/App.tsx`).
  */
-export function useAdaptiveLayout(): AdaptiveLayout {
+export function useWindowLayout(): AdaptiveLayout {
   const { width: windowWidth } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
   const regions = useReservedRegions();
@@ -34,6 +44,25 @@ export function useAdaptiveLayout(): AdaptiveLayout {
       }),
     [windowWidth, left, right, foldStart, foldEnd]
   );
+}
+
+/**
+ * Layout for the current container: the enclosing split-view pane (see `SplitPanes`), otherwise
+ * the whole window. Spans are in the container's coordinates.
+ */
+export function useAdaptiveLayout(): AdaptiveLayout {
+  const pane = useContext(PaneLayoutContext);
+  const window = useWindowLayout();
+  return pane ?? window;
+}
+
+/**
+ * Leading and trailing panes while the window shows two columns (iPhone Duo open), otherwise null.
+ * Always based on the whole window, even inside a pane.
+ */
+export function useSplitPaneLayouts(): SplitPaneLayouts | null {
+  const layout = useWindowLayout();
+  return useMemo(() => getSplitPaneLayouts(layout), [layout]);
 }
 
 /**

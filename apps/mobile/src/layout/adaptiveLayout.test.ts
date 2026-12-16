@@ -3,6 +3,7 @@ import {
   findVerticalFold,
   getColumnLayout,
   getSpanPadding,
+  getSplitPaneLayouts,
   MIN_COLUMN_GUTTER,
   READABLE_MAX_WIDTH,
 } from './adaptiveLayout';
@@ -186,5 +187,55 @@ describe('computeAdaptiveLayout', () => {
 
     expect(layout.readable).toEqual({ start: 470, end: 900 });
     expect(layout.pane).toEqual({ start: 470, end: 900 });
+  });
+});
+
+describe('getSplitPaneLayouts', () => {
+  it('returns null for a single-column window', () => {
+    const layout = computeAdaptiveLayout({ windowWidth: 393, insets: noInsets, fold: null });
+
+    expect(getSplitPaneLayouts(layout)).toBeNull();
+  });
+
+  it('divides a regular-width window at its centre, each pane in its own coordinates', () => {
+    const layout = computeAdaptiveLayout({
+      windowWidth: 900,
+      insets: { left: 0, right: 84 },
+      fold: null,
+    });
+    const panes = getSplitPaneLayouts(layout);
+
+    expect(panes?.boundary).toBe(450);
+    expect(panes?.leading).toMatchObject({
+      windowWidth: 450,
+      columns: [{ start: 0, end: 450 - MIN_COLUMN_GUTTER / 2 }],
+      readable: { start: 0, end: 450 - MIN_COLUMN_GUTTER / 2 },
+    });
+    expect(panes?.trailing).toMatchObject({
+      windowWidth: 450,
+      columns: [{ start: MIN_COLUMN_GUTTER / 2, end: 900 - 84 - 450 }],
+    });
+  });
+
+  it('divides at the fold and keeps each pane clear of it', () => {
+    const layout = computeAdaptiveLayout({
+      windowWidth: 900,
+      insets: noInsets,
+      fold: { start: 430, end: 470 },
+    });
+    const panes = getSplitPaneLayouts(layout);
+
+    expect(panes?.boundary).toBe(450);
+    expect(panes?.leading.readable).toEqual({ start: 0, end: 430 });
+    expect(panes?.leading.pane).toEqual({ start: 0, end: 430 });
+    expect(panes?.trailing.readable).toEqual({ start: 20, end: 450 });
+    expect(panes?.trailing.pane).toEqual({ start: 20, end: 450 });
+  });
+
+  it('caps the readable width within a wide pane', () => {
+    const layout = computeAdaptiveLayout({ windowWidth: 1600, insets: noInsets, fold: null });
+    const readable = getSplitPaneLayouts(layout)?.leading.readable;
+
+    expect(readable && readable.end - readable.start).toBe(READABLE_MAX_WIDTH);
   });
 });

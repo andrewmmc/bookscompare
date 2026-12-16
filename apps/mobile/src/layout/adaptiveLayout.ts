@@ -47,6 +47,14 @@ export interface ColumnLayout {
   columnWidths: number[];
 }
 
+/** A two-pane split of the window, each pane laid out in its own coordinates. */
+export interface SplitPaneLayouts {
+  /** Window x where the leading pane ends and the trailing pane starts: the gutter's centre. */
+  boundary: number;
+  leading: AdaptiveLayout;
+  trailing: AdaptiveLayout;
+}
+
 export interface SpanPadding {
   paddingLeft: number;
   paddingRight: number;
@@ -124,6 +132,45 @@ export function computeAdaptiveLayout({
     columns: fitsTwoPanes ? [leading, trailing] : [safe],
     readable: { start: readableStart, end: readableStart + readableWidth },
     pane: fullWindow,
+  };
+}
+
+/** Single-column layout for a pane `paneWidth` wide whose content must stay within `content`. */
+export function computePaneLayout(
+  paneWidth: number,
+  content: HorizontalSpan,
+  pane: HorizontalSpan = { start: 0, end: paneWidth }
+): AdaptiveLayout {
+  const readableWidth = Math.min(spanWidth(content), READABLE_MAX_WIDTH);
+  const readableStart = content.start + (spanWidth(content) - readableWidth) / 2;
+  return {
+    windowWidth: paneWidth,
+    isRegularWidth: false,
+    columns: [content],
+    readable: { start: readableStart, end: readableStart + readableWidth },
+    pane,
+  };
+}
+
+/**
+ * Splits a two-column window into leading and trailing panes divided at the gutter's centre (the
+ * fold, when active). Returns null when the window has a single column.
+ */
+export function getSplitPaneLayouts(layout: AdaptiveLayout): SplitPaneLayouts | null {
+  const [leading, trailing] = layout.columns;
+  if (!leading || !trailing) {
+    return null;
+  }
+  const boundary = (leading.end + trailing.start) / 2;
+  const trailingWidth = layout.windowWidth - boundary;
+  return {
+    boundary,
+    leading: computePaneLayout(boundary, leading, { start: 0, end: leading.end }),
+    trailing: computePaneLayout(
+      trailingWidth,
+      { start: trailing.start - boundary, end: trailing.end - boundary },
+      { start: trailing.start - boundary, end: trailingWidth }
+    ),
   };
 }
 

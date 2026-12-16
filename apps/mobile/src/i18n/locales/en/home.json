@@ -9,7 +9,9 @@
     "scanAction": "Scan",
     "clearAction": "Clear",
     "searchAction": "Compare prices",
-    "historyAction": "History"
+    "historyAction": "History",
+    "resultPlaceholderTitle": "No search yet",
+    "resultPlaceholderDescription": "Search for a book to compare its prices here."
   },
   "scanner": {
     "permissionCheckingLabel": "Checking camera permission…",

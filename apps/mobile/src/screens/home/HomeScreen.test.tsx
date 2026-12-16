@@ -1,19 +1,33 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent } from '@testing-library/react-native';
+import { act, cleanup, fireEvent } from '@testing-library/react-native';
 
 import { HomeScreen } from './HomeScreen';
 import { track } from '../../analytics';
 import { renderWithProviders } from '../../test/test-utils';
 import { setTestFold } from '../../test/reservedRegions';
-import { setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
+import { PHONE_WINDOW, setTestWindowSize, WIDE_WINDOW } from '../../test/windowSize';
 
 jest.mock('../../analytics', () => ({
   track: jest.fn(),
 }));
 
+jest.mock('./SearchResultScreen', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    SearchResultScreen: ({ route }: { route: { params: object } }) => (
+      <Text testID="search-result-pane">{JSON.stringify(route.params)}</Text>
+    ),
+  };
+});
+
 describe('HomeScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  // Unmount before `jest.setup.ts` resets the window, so the resize does not re-render outside act.
+  afterEach(() => {
+    cleanup();
   });
 
   it('shows title search while defaulting to ISBN search', async () => {
@@ -257,11 +271,12 @@ describe('HomeScreen', () => {
       expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 108 });
     });
 
-    it('centres the form at a readable width on a regular-width window', async () => {
+    it('keeps the form in the leading pane on a regular-width window', async () => {
       setTestWindowSize(WIDE_WINDOW);
       const screen = await renderHome();
 
-      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 154, paddingRight: 154 });
+      expect(screen.getByTestId('split-leading-pane')).toHaveStyle({ width: 450 });
+      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 32 });
     });
 
     it('keeps the form beside an active fold', async () => {
@@ -269,7 +284,81 @@ describe('HomeScreen', () => {
       setTestFold();
       const screen = await renderHome();
 
-      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 494 });
+      expect(contentPadding(screen)).toMatchObject({ paddingLeft: 24, paddingRight: 44 });
+    });
+  });
+
+  describe('split view', () => {
+    const createNavigation = (
+      routes: { name: string; params?: object }[] = [{ name: 'index' }]
+    ) => ({
+      navigate: jest.fn(),
+      replaceParams: jest.fn(),
+      popTo: jest.fn(),
+      setOptions: jest.fn(),
+      isFocused: jest.fn(() => true),
+      getState: jest.fn(() => ({ routes })),
+    });
+    const renderSplitHome = (navigation: ReturnType<typeof createNavigation>, params?: object) =>
+      renderWithProviders(
+        <HomeScreen
+          navigation={navigation as never}
+          route={{ key: 'index', name: 'index', params } as never}
+        />
+      );
+
+    beforeEach(() => {
+      setTestWindowSize(WIDE_WINDOW);
+    });
+
+    it('shows a placeholder beside the form until a search is made', async () => {
+      const screen = await renderSplitHome(createNavigation());
+
+      expect(screen.getByPlaceholderText('ISBN 碼')).toBeOnTheScreen();
+      expect(screen.getByText('尚未搜尋')).toBeOnTheScreen();
+      expect(screen.queryByTestId('search-result-pane')).not.toBeOnTheScreen();
+    });
+
+    it('shows the search beside the form instead of pushing it', async () => {
+      const navigation = createNavigation();
+      const screen = await renderSplitHome(navigation);
+
+      await fireEvent.changeText(screen.getByPlaceholderText('ISBN 碼'), '978-1-4028-9462-6');
+      await fireEvent.press(screen.getByText('搜尋好書價'));
+
+      expect(navigation.replaceParams).toHaveBeenCalledWith({ isbn: '9781402894626' });
+      expect(navigation.navigate).not.toHaveBeenCalled();
+    });
+
+    it('renders the result for the screen params in the trailing pane', async () => {
+      const screen = await renderSplitHome(createNavigation(), { title: '設計' });
+
+      expect(screen.getByTestId('search-result-pane')).toHaveTextContent('{"title":"設計"}');
+      expect(screen.queryByText('尚未搜尋')).not.toBeOnTheScreen();
+    });
+
+    it('pushes the shown result and clears its header actions when the window narrows', async () => {
+      const navigation = createNavigation();
+      const screen = await renderSplitHome(navigation, { isbn: '9781402894626' });
+
+      await act(() => setTestWindowSize(PHONE_WINDOW));
+
+      expect(navigation.navigate).toHaveBeenCalledWith('SearchResult', { isbn: '9781402894626' });
+      expect(navigation.setOptions).toHaveBeenCalledWith({ headerRight: expect.any(Function) });
+      expect(screen.queryByTestId('search-result-pane')).not.toBeOnTheScreen();
+    });
+
+    it('moves a pushed result beside the form when the window widens', async () => {
+      setTestWindowSize(PHONE_WINDOW);
+      const navigation = createNavigation([
+        { name: 'index' },
+        { name: 'SearchResult', params: { title: '設計' } },
+      ]);
+      await renderSplitHome(navigation);
+
+      await act(() => setTestWindowSize(WIDE_WINDOW));
+
+      expect(navigation.popTo).toHaveBeenCalledWith('index', { title: '設計' });
     });
   });
 });

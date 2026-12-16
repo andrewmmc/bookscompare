@@ -6,7 +6,11 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Snackbar } from 'react-native-paper';
 
 import { track } from '../../analytics';
-import { usePaneMargins, useReadablePadding } from '../../layout/useAdaptiveLayout';
+import {
+  usePaneMargins,
+  useReadablePadding,
+  useSplitPaneLayouts,
+} from '../../layout/useAdaptiveLayout';
 import { spacing } from '../../theme/spacing';
 import { useTheme } from '../../theme/ThemeProvider';
 import { typography } from '../../theme/typography';
@@ -34,6 +38,7 @@ export function BarcodeScannerScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [hasScanned, setHasScanned] = useState(false);
+  const isSplit = useSplitPaneLayouts() !== null;
   const [invalidBarcodeVisible, setInvalidBarcodeVisible] = useState(false);
   const overlayPadding = useReadablePadding(spacing.lg);
   const snackbarPadding = useReadablePadding();
@@ -84,9 +89,11 @@ export function BarcodeScannerScreen({ navigation }: Props) {
 
                 setHasScanned(true);
                 track('barcode_scanner_valid_barcode', { isbnLength: isbn.length });
-                navigation.replace('SearchResult', {
-                  isbn,
-                });
+                if (isSplit) {
+                  navigation.popTo('index', { isbn });
+                } else {
+                  navigation.replace('SearchResult', { isbn });
+                }
               }
         }
         style={[StyleSheet.absoluteFill, { left: previewLeft, right: previewRight }]}

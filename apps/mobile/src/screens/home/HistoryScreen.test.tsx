@@ -91,6 +91,27 @@ describe('HistoryScreen', () => {
     });
   });
 
+  it('shows the entry beside the search form on a two-pane window', async () => {
+    setTestWindowSize(WIDE_WINDOW);
+    mockUseHistory.mockReturnValue({
+      data: [{ type: 'title', title: '哈利波特', viewedAt: 2000 }],
+      isLoading: false,
+    });
+
+    const navigation = { navigate: jest.fn(), popTo: jest.fn(), setOptions: jest.fn() };
+    const screen = await renderWithProviders(
+      <HistoryScreen
+        navigation={navigation as never}
+        route={{ key: 'History', name: 'History', params: undefined } as never}
+      />
+    );
+
+    await fireEvent.press(screen.getByText('哈利波特'));
+    expect(navigation.popTo).toHaveBeenCalledWith('index', { title: '哈利波特' });
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    screen.unmount();
+  });
+
   it('deletes one history entry without confirmation', async () => {
     const entry = { type: 'title' as const, title: '哈利波特', viewedAt: 2000 };
     mockUseHistory.mockReturnValue({ data: [entry], isLoading: false });

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -15,23 +15,30 @@ import {
 
 import { AppButton } from '../../components/AppButton';
 import { AppTextField } from '../../components/AppTextField';
+import { EmptyState } from '../../components/EmptyState';
 import { track } from '../../analytics';
 import { featureFlags } from '../../config/featureFlags';
-import { useReadablePadding } from '../../layout/useAdaptiveLayout';
+import { getSpanPadding } from '../../layout/adaptiveLayout';
+import { SplitPanes } from '../../layout/SplitPanes';
+import { useReadablePadding, useSplitPaneLayouts } from '../../layout/useAdaptiveLayout';
 import { spacing } from '../../theme/spacing';
 import { useTheme } from '../../theme/ThemeProvider';
 import { typography } from '../../theme/typography';
+import { SearchResultScreen } from './SearchResultScreen';
 
 import { normalizeIsbn, isValidIsbn } from '@bookscompare/contracts';
 import type { NativeStackScreenProps } from 'expo-router';
 import type { ThemeColors } from '../../theme/colors';
-import type { HomeStackParamList } from '../../navigation/types';
+import type { HomeStackParamList, SearchResultParams } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'index'>;
 
 type SearchMode = 'isbn' | 'title';
 
 const TITLE_MAX_LENGTH = 100;
+
+const searchKey = (params: SearchResultParams) =>
+  'isbn' in params ? `isbn:${params.isbn}` : `title:${params.title}`;
 
 interface SegmentedToggleProps<T extends string> {
   value: T;
@@ -74,15 +81,53 @@ function SegmentedToggle<T extends string>({ value, options, onChange }: Segment
   );
 }
 
-export function HomeScreen({ navigation }: Props) {
+export function HomeScreen({ navigation, route }: Props) {
   const { t } = useTranslation('home');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const contentPadding = useReadablePadding(spacing.lg);
+  const windowPadding = useReadablePadding(spacing.lg);
   const [mode, setMode] = useState<SearchMode>('isbn');
   const [isbn, setIsbn] = useState('');
   const [title, setTitle] = useState('');
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const splitLayouts = useSplitPaneLayouts();
+  const contentPadding = splitLayouts
+    ? getSpanPadding(splitLayouts.leading.readable, splitLayouts.leading.windowWidth, spacing.lg)
+    : windowPadding;
+  const isSplit = splitLayouts !== null;
+  const selection = route.params;
+  const showsResult = isSplit && selection !== undefined;
+  const wasSplit = useRef(isSplit);
+
+  // Like a collapsing split view: folding pushes the shown result, and unfolding moves a pushed
+  // result back beside the form.
+  useEffect(() => {
+    if (wasSplit.current === isSplit) {
+      return;
+    }
+    wasSplit.current = isSplit;
+
+    if (!isSplit) {
+      if (selection && navigation.isFocused()) {
+        navigation.navigate('SearchResult', selection);
+      }
+      return;
+    }
+
+    const { routes } = navigation.getState();
+    const top = routes[1];
+    if (routes.length === 2 && top?.name === 'SearchResult' && top.params) {
+      navigation.popTo('index', top.params as SearchResultParams);
+    }
+  }, [isSplit, navigation, selection]);
+
+  // The result pane adds its actions to this screen's header; remove them when it goes away.
+  useLayoutEffect(() => {
+    if (!showsResult) {
+      return undefined;
+    }
+    return () => navigation.setOptions({ headerRight: () => null });
+  }, [navigation, showsResult]);
 
   const titleSearchEnabled = featureFlags.enableTitleSearch;
   const normalizedIsbn = normalizeIsbn(isbn);
@@ -99,17 +144,23 @@ export function HomeScreen({ navigation }: Props) {
 
     if (mode === 'isbn') {
       track('home_click_search', { isbnLength: normalizedIsbn.length });
-      navigation.navigate('SearchResult', {
-        isbn: normalizedIsbn,
-      });
+      openResult({ isbn: normalizedIsbn });
       return;
     }
 
     track('home_click_search_title', { titleLength: trimmedTitle.length });
-    navigation.navigate('SearchResult', { title: trimmedTitle });
+    openResult({ title: trimmedTitle });
   };
 
-  return (
+  const openResult = (params: SearchResultParams) => {
+    if (isSplit) {
+      navigation.replaceParams(params);
+    } else {
+      navigation.navigate('SearchResult', params);
+    }
+  };
+
+  const form = (
     <KeyboardAvoidingView
       behavior={Platform.select({ ios: 'padding', default: undefined })}
       style={styles.container}
@@ -224,6 +275,33 @@ export function HomeScreen({ navigation }: Props) {
       </TouchableWithoutFeedback>
     </KeyboardAvoidingView>
   );
+
+  if (!splitLayouts) {
+    return form;
+  }
+
+  return (
+    <SplitPanes
+      layouts={splitLayouts}
+      leading={form}
+      trailing={
+        selection ? (
+          <SearchResultScreen
+            key={searchKey(selection)}
+            navigation={navigation}
+            route={{ params: selection }}
+          />
+        ) : (
+          <EmptyState
+            icon="book-outline"
+            title={t('home:home.resultPlaceholderTitle')}
+            description={t('home:home.resultPlaceholderDescription')}
+          />
+        )
+      }
+      trailingStyle={styles.resultPane}
+    />
+  );
 }
 
 const createStyles = (colors: ThemeColors) =>
@@ -234,6 +312,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     scroll: {
       flex: 1,
+    },
+    resultPane: {
+      backgroundColor: colors.groupedBackground,
     },
     intro: {
       paddingTop: spacing.md,

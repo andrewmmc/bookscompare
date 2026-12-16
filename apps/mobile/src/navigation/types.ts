@@ -4,14 +4,17 @@ export interface WebViewScreenParams {
   showOptions?: boolean;
 }
 
+export type SearchResultParams = { isbn: string } | { title: string };
+
 export type SearchResultRoutes = {
-  SearchResult: { isbn: string } | { title: string };
+  SearchResult: SearchResultParams;
   SearchWebView: WebViewScreenParams;
 };
 
 // Route names match the files under `src/app/`; each tab's first screen is its `index` route.
 export type HomeStackParamList = SearchResultRoutes & {
-  index: undefined;
+  /** On a two-pane window, the search shown beside the form. */
+  index: SearchResultParams | undefined;
   BarcodeScanner: undefined;
   History: undefined;
 };

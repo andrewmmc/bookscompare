@@ -9,7 +9,9 @@
     "scanAction": "掃描",
     "clearAction": "清除",
     "searchAction": "搜尋好書價",
-    "historyAction": "搜尋記錄"
+    "historyAction": "搜尋記錄",
+    "resultPlaceholderTitle": "尚未搜尋",
+    "resultPlaceholderDescription": "搜尋書本後，比價結果會顯示在這裡。"
   },
   "scanner": {
     "permissionCheckingLabel": "正在檢查相機權限…",

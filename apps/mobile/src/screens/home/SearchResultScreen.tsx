@@ -34,11 +34,15 @@ import {
 
 import type { BookOffer } from '@bookscompare/contracts';
 import type { AdaptiveListItemInfo } from '../../layout/AdaptiveList';
-import type { NativeStackScreenProps } from 'expo-router';
+import type { NativeStackNavigationProp } from 'expo-router';
 import type { ThemeColors } from '../../theme/colors';
-import type { SearchResultRoutes } from '../../navigation/types';
+import type { SearchResultParams, SearchResultRoutes } from '../../navigation/types';
 
-type Props = NativeStackScreenProps<SearchResultRoutes, 'SearchResult'>;
+/** Also rendered in the trailing pane of the home screen, with the home screen's navigation. */
+interface Props {
+  navigation: Pick<NativeStackNavigationProp<SearchResultRoutes>, 'navigate' | 'setOptions'>;
+  route: { params: SearchResultParams };
+}
 
 const COPY_FEEDBACK_MS = 1600;
 

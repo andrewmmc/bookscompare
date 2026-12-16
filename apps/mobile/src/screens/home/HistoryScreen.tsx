@@ -16,7 +16,11 @@ import { EmptyState } from '../../components/EmptyState';
 import { SwipeToDeleteRow } from '../../components/SwipeToDeleteRow';
 import { useShakeToUndo } from '../../hooks/useShakeToUndo';
 import { AdaptiveList } from '../../layout/AdaptiveList';
-import { useBottomBarInset, useReadablePadding } from '../../layout/useAdaptiveLayout';
+import {
+  useBottomBarInset,
+  useReadablePadding,
+  useSplitPaneLayouts,
+} from '../../layout/useAdaptiveLayout';
 import { formatDateTime } from '../../lib/datetime';
 import { getHistoryEntryId } from '../../lib/history';
 import { updatePreference, usePreferences } from '../../lib/preferences';
@@ -36,6 +40,7 @@ export function HistoryScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const snackbarPadding = useReadablePadding();
+  const isSplit = useSplitPaneLayouts() !== null;
   const bottomBarInset = useBottomBarInset();
   const { data, isLoading } = useHistory();
   const removeHistoryEntry = useRemoveHistoryEntry();
@@ -71,10 +76,11 @@ export function HistoryScreen({ navigation }: Props) {
 
   const openEntry = (entry: HistoryEntry) => {
     track('history_open_entry', { type: entry.type });
-    if (entry.type === 'isbn') {
-      navigation.navigate('SearchResult', { isbn: entry.isbn });
+    const params = entry.type === 'isbn' ? { isbn: entry.isbn } : { title: entry.title };
+    if (isSplit) {
+      navigation.popTo('index', params);
     } else {
-      navigation.navigate('SearchResult', { title: entry.title });
+      navigation.navigate('SearchResult', params);
     }
   };
 
