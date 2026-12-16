@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
 
-import { track } from '../analytics';
+import { HistoryButton } from '../screens/home/HistoryButton';
 import { useTheme } from '../theme/ThemeProvider';
 
 import { getCanvasStackScreenOptions } from './stackScreenOptions';
@@ -20,20 +18,7 @@ export function HomeStack() {
           title: t('navigation:navigation.home'),
           headerBackTitle: '',
           headerLargeTitle: true,
-          headerLeft: () => (
-            <Pressable
-              accessibilityLabel={t('home:home.historyAction')}
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                track('home_click_history');
-                navigation.navigate('History');
-              }}
-              style={({ pressed }) => [styles.headerLeft, pressed && styles.headerLeftPressed]}
-            >
-              <Ionicons color={colors.ink} name="time-outline" size={24} />
-            </Pressable>
-          ),
+          headerLeft: () => <HistoryButton onPress={() => navigation.navigate('History')} />,
         })}
       />
       <Stack.Screen
@@ -65,16 +50,3 @@ export function HomeStack() {
     </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  headerLeft: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerLeftPressed: {
-    opacity: 0.6,
-  },
-});

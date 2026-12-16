@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -19,15 +19,17 @@ import { EmptyState } from '../../components/EmptyState';
 import { track } from '../../analytics';
 import { featureFlags } from '../../config/featureFlags';
 import { getSpanPadding } from '../../layout/adaptiveLayout';
+import { PaneHeader } from '../../layout/PaneHeader';
 import { SplitPanes } from '../../layout/SplitPanes';
 import { useReadablePadding, useSplitPaneLayouts } from '../../layout/useAdaptiveLayout';
 import { spacing } from '../../theme/spacing';
 import { useTheme } from '../../theme/ThemeProvider';
 import { typography } from '../../theme/typography';
+import { HistoryButton } from './HistoryButton';
 import { SearchResultScreen } from './SearchResultScreen';
 
 import { normalizeIsbn, isValidIsbn } from '@bookscompare/contracts';
-import type { NativeStackScreenProps } from 'expo-router';
+import type { NativeStackNavigationOptions, NativeStackScreenProps } from 'expo-router';
 import type { ThemeColors } from '../../theme/colors';
 import type { HomeStackParamList, SearchResultParams } from '../../navigation/types';
 
@@ -35,7 +37,13 @@ type Props = NativeStackScreenProps<HomeStackParamList, 'index'>;
 
 type SearchMode = 'isbn' | 'title';
 
+type HeaderItem = NonNullable<NativeStackNavigationOptions['headerRight']>;
+
 const TITLE_MAX_LENGTH = 100;
+
+// Re-renders of the home screen, such as the result's own header actions changing, must not
+// re-render the result: its header effect would set the actions again and loop.
+const ResultPane = memo(SearchResultScreen);
 
 const searchKey = (params: SearchResultParams) =>
   'isbn' in params ? `isbn:${params.isbn}` : `title:${params.title}`;
@@ -82,7 +90,7 @@ function SegmentedToggle<T extends string>({ value, options, onChange }: Segment
 }
 
 export function HomeScreen({ navigation, route }: Props) {
-  const { t } = useTranslation('home');
+  const { t } = useTranslation(['home', 'navigation']);
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const windowPadding = useReadablePadding(spacing.lg);
@@ -96,8 +104,18 @@ export function HomeScreen({ navigation, route }: Props) {
     : windowPadding;
   const isSplit = splitLayouts !== null;
   const selection = route.params;
-  const showsResult = isSplit && selection !== undefined;
+  const resultRoute = useMemo(() => selection && { params: selection }, [selection]);
   const wasSplit = useRef(isSplit);
+  const [resultActions, setResultActions] = useState<HeaderItem | null>(null);
+  // The result pane sets its header actions on this navigation; they show in the pane's own bar.
+  const resultNavigation = useMemo(
+    () => ({
+      navigate: navigation.navigate,
+      setOptions: ({ headerRight }: Partial<NativeStackNavigationOptions>) =>
+        setResultActions(() => headerRight ?? null),
+    }),
+    [navigation]
+  );
 
   // Like a collapsing split view: folding pushes the shown result, and unfolding moves a pushed
   // result back beside the form.
@@ -121,13 +139,14 @@ export function HomeScreen({ navigation, route }: Props) {
     }
   }, [isSplit, navigation, selection]);
 
-  // The result pane adds its actions to this screen's header; remove them when it goes away.
+  // The stack header would span both panes, so each pane shows its own bar instead.
   useLayoutEffect(() => {
-    if (!showsResult) {
+    if (!isSplit) {
       return undefined;
     }
-    return () => navigation.setOptions({ headerRight: () => null });
-  }, [navigation, showsResult]);
+    navigation.setOptions({ headerShown: false });
+    return () => navigation.setOptions({ headerShown: true });
+  }, [isSplit, navigation]);
 
   const titleSearchEnabled = featureFlags.enableTitleSearch;
   const normalizedIsbn = normalizeIsbn(isbn);
@@ -283,14 +302,31 @@ export function HomeScreen({ navigation, route }: Props) {
   return (
     <SplitPanes
       layouts={splitLayouts}
-      leading={form}
-      trailing={
-        selection ? (
-          <SearchResultScreen
-            key={searchKey(selection)}
-            navigation={navigation}
-            route={{ params: selection }}
+      leading={
+        <>
+          <PaneHeader
+            testID="split-leading-header"
+            large
+            title={t('navigation:navigation.home')}
+            trailing={<HistoryButton onPress={() => navigation.navigate('History')} />}
           />
+          {form}
+        </>
+      }
+      trailing={
+        resultRoute ? (
+          <>
+            <PaneHeader
+              testID="split-trailing-header"
+              title={t('navigation:navigation.searchResult')}
+              trailing={resultActions?.({ tintColor: colors.navigationAction, canGoBack: false })}
+            />
+            <ResultPane
+              key={searchKey(resultRoute.params)}
+              navigation={resultNavigation}
+              route={resultRoute}
+            />
+          </>
         ) : (
           <EmptyState
             icon="book-outline"
@@ -299,6 +335,7 @@ export function HomeScreen({ navigation, route }: Props) {
           />
         )
       }
+      leadingStyle={styles.formPane}
       trailingStyle={styles.resultPane}
     />
   );
@@ -312,6 +349,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     scroll: {
       flex: 1,
+    },
+    formPane: {
+      backgroundColor: colors.canvas,
     },
     resultPane: {
       backgroundColor: colors.groupedBackground,

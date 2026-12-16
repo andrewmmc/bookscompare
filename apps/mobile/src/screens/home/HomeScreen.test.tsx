@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { act, cleanup, fireEvent } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, within } from '@testing-library/react-native';
 
 import { HomeScreen } from './HomeScreen';
 import { track } from '../../analytics';
@@ -13,10 +13,21 @@ jest.mock('../../analytics', () => ({
 
 jest.mock('./SearchResultScreen', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { useLayoutEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    SearchResultScreen: ({ route }: { route: { params: object } }) => (
-      <Text testID="search-result-pane">{JSON.stringify(route.params)}</Text>
-    ),
+    SearchResultScreen: ({
+      navigation,
+      route,
+    }: {
+      navigation: { setOptions: (options: object) => void };
+      route: { params: object };
+    }) => {
+      // Like the real screen, whose header effect depends on values that change every render.
+      useLayoutEffect(() => {
+        navigation.setOptions({ headerRight: () => <Text>result-actions</Text> });
+      });
+      return <Text testID="search-result-pane">{JSON.stringify(route.params)}</Text>;
+    },
   };
 });
 
@@ -257,7 +268,7 @@ describe('HomeScreen', () => {
     const renderHome = (options?: Parameters<typeof renderWithProviders>[1]) =>
       renderWithProviders(
         <HomeScreen
-          navigation={{ navigate: jest.fn() } as never}
+          navigation={{ navigate: jest.fn(), setOptions: jest.fn() } as never}
           route={{ key: 'Home', name: 'Home' } as never}
         />,
         options
@@ -311,6 +322,34 @@ describe('HomeScreen', () => {
       setTestWindowSize(WIDE_WINDOW);
     });
 
+    it('replaces the stack header with a bar in each pane', async () => {
+      const navigation = createNavigation();
+      const screen = await renderSplitHome(navigation, { isbn: '9781402894626' });
+
+      expect(navigation.setOptions).toHaveBeenCalledWith({ headerShown: false });
+      expect(
+        within(screen.getByTestId('split-leading-header')).getByText('好書價 BooksCompare')
+      ).toBeOnTheScreen();
+      const trailingHeader = screen.getByTestId('split-trailing-header');
+      expect(within(trailingHeader).getByText('搜尋結果')).toBeOnTheScreen();
+      expect(within(trailingHeader).getByText('result-actions')).toBeOnTheScreen();
+      expect(navigation.setOptions).not.toHaveBeenCalledWith(
+        expect.objectContaining({ headerRight: expect.anything() })
+      );
+    });
+
+    it('opens history from the leading pane', async () => {
+      const navigation = createNavigation();
+      const screen = await renderSplitHome(navigation);
+
+      await fireEvent.press(
+        within(screen.getByTestId('split-leading-header')).getByLabelText('搜尋記錄')
+      );
+
+      expect(navigation.navigate).toHaveBeenCalledWith('History');
+      expect(track).toHaveBeenCalledWith('home_click_history');
+    });
+
     it('shows a placeholder beside the form until a search is made', async () => {
       const screen = await renderSplitHome(createNavigation());
 
@@ -337,14 +376,14 @@ describe('HomeScreen', () => {
       expect(screen.queryByText('尚未搜尋')).not.toBeOnTheScreen();
     });
 
-    it('pushes the shown result and clears its header actions when the window narrows', async () => {
+    it('pushes the shown result and restores the stack header when the window narrows', async () => {
       const navigation = createNavigation();
       const screen = await renderSplitHome(navigation, { isbn: '9781402894626' });
 
       await act(() => setTestWindowSize(PHONE_WINDOW));
 
       expect(navigation.navigate).toHaveBeenCalledWith('SearchResult', { isbn: '9781402894626' });
-      expect(navigation.setOptions).toHaveBeenCalledWith({ headerRight: expect.any(Function) });
+      expect(navigation.setOptions).toHaveBeenLastCalledWith({ headerShown: true });
       expect(screen.queryByTestId('search-result-pane')).not.toBeOnTheScreen();
     });
 
