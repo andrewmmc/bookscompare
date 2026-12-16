@@ -132,6 +132,7 @@ export function HistoryScreen({ navigation }: Props) {
         data={entries}
         keyExtractor={getHistoryEntryId}
         margin={spacing.md}
+        singleColumn
         contentPaddingTop={spacing.md}
         contentPaddingBottom={spacing.xl}
         contentInsetAdjustmentBehavior="automatic"

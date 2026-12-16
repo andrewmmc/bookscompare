@@ -12,7 +12,7 @@ import type { AdaptiveListItemInfo } from './AdaptiveList';
 const items = ['a', 'b', 'c'];
 const mockUseReservedRegions = jest.mocked(useReservedRegions);
 
-function renderList(onMount = jest.fn()) {
+function renderList(onMount = jest.fn(), singleColumn = false) {
   const renderItem = jest.fn(({ item, isFirst, isLast }: AdaptiveListItemInfo<string>) => (
     <Text
       testID={`item-${item}`}
@@ -33,6 +33,7 @@ function renderList(onMount = jest.fn()) {
         data={items}
         keyExtractor={(item) => item}
         margin={16}
+        singleColumn={singleColumn}
         renderItem={renderItem}
         testID="list"
         ListHeaderComponent={<Header />}
@@ -69,6 +70,20 @@ describe('AdaptiveList', () => {
     expect(screen.getByText('a:first:last')).toBeOnTheScreen();
     expect(screen.getByText('b:first:last')).toBeOnTheScreen();
     expect(screen.getByText('c:first:last')).toBeOnTheScreen();
+  });
+
+  it('keeps one grouped column at the readable width when asked to', async () => {
+    setTestWindowSize(WIDE_WINDOW);
+    const { screenPromise } = renderList(jest.fn(), true);
+    const screen = await screenPromise;
+
+    expect(screen.getByTestId('list').props.data).toHaveLength(3);
+    expect(screen.getByTestId('list').props.contentContainerStyle).toMatchObject({
+      paddingLeft: 146,
+      paddingRight: 146,
+    });
+    expect(screen.getByText('a:first:')).toBeOnTheScreen();
+    expect(screen.getByText('c::last')).toBeOnTheScreen();
   });
 
   it('splits columns at an active fold', async () => {

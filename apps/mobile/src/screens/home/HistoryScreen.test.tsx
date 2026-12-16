@@ -274,23 +274,30 @@ describe('HistoryScreen', () => {
       });
     });
 
-    it('lays entries out in two columns on a regular-width window', async () => {
+    it('keeps one column at a readable width on a regular-width window', async () => {
       setTestWindowSize(WIDE_WINDOW);
       const list = await renderList();
 
-      expect(list.props.data).toHaveLength(2);
+      expect(list.props.data).toHaveLength(4);
+      expect(list.props.contentContainerStyle).toMatchObject({
+        paddingLeft: 146,
+        paddingRight: 146,
+      });
     });
 
-    it('keeps two columns on either side of an active fold', async () => {
+    it('keeps one column beside an active fold', async () => {
       setTestWindowSize(WIDE_WINDOW);
       setTestFold();
       const list = await renderList();
 
-      expect(list.props.data).toHaveLength(2);
-      expect(list.props.contentContainerStyle).toMatchObject({ paddingLeft: 16, paddingRight: 16 });
+      expect(list.props.data).toHaveLength(4);
+      expect(list.props.contentContainerStyle).toMatchObject({
+        paddingLeft: 16,
+        paddingRight: 486,
+      });
     });
 
-    it('uses a single column beside the fold when a side rail leaves too little room for two', async () => {
+    it('keeps one column beside the fold when a side rail narrows the window', async () => {
       setTestWindowSize(WIDE_WINDOW);
       setTestFold();
       const list = await renderList({ safeAreaInsets: { right: 200 } });

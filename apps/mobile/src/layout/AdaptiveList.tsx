@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { spacing } from '../theme/spacing';
 
-import { getColumnLayout } from './adaptiveLayout';
+import { getColumnLayout, getSpanPadding } from './adaptiveLayout';
 import { useAdaptiveLayout } from './useAdaptiveLayout';
 
 import type { ComponentType, ReactElement } from 'react';
@@ -40,6 +40,8 @@ export type AdaptiveListProps<T> = ForwardedFlatListProps<T> & {
   renderItem: (info: AdaptiveListItemInfo<T>) => ReactElement | null;
   /** Horizontal margin around each column, inside the safe area. */
   margin: number;
+  /** Keeps one column at the readable width, even on regular-width windows. */
+  singleColumn?: boolean;
   /** Separator between items in a single column; two columns are separated by spacing. */
   ItemSeparatorComponent?: ComponentType;
   /** Vertical padding for the content container; horizontal padding comes from the layout. */
@@ -61,16 +63,21 @@ export function AdaptiveList<T>({
   keyExtractor,
   renderItem,
   margin,
+  singleColumn = false,
   ItemSeparatorComponent,
   contentPaddingTop,
   contentPaddingBottom,
   ...flatListProps
 }: AdaptiveListProps<T>) {
   const layout = useAdaptiveLayout();
-  const { numColumns, paddingLeft, paddingRight, columnGap, columnWidths } = getColumnLayout(
-    layout,
-    margin
-  );
+  const { numColumns, paddingLeft, paddingRight, columnGap, columnWidths } = singleColumn
+    ? {
+        numColumns: 1,
+        ...getSpanPadding(layout.readable, layout.windowWidth, margin),
+        columnGap: 0,
+        columnWidths: [],
+      }
+    : getColumnLayout(layout, margin);
 
   const rows = useMemo(() => {
     const result: AdaptiveListRow<T>[] = [];
