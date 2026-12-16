@@ -63,8 +63,17 @@ export function WebViewScreen({ navigation, route }: Props) {
   return <WebPage key={url} url={url} />;
 }
 
+interface WebPageProps {
+  url: string;
+  /**
+   * Keeps the page above a bottom tab bar. Turn off where the tab bar cannot be below the page,
+   * such as a split-view pane beside the iPhone Duo side rail.
+   */
+  avoidsBottomBar?: boolean;
+}
+
 /** In-app page for `url`. Key it by `url` so its load state resets when the page changes. */
-export function WebPage({ url }: { url: string }) {
+export function WebPage({ url, avoidsBottomBar = true }: WebPageProps) {
   const { t } = useTranslation('common');
   const { colors, scheme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -145,7 +154,11 @@ export function WebPage({ url }: { url: string }) {
         injectedJavaScript={injectedJavaScript}
         forceDarkOn={scheme === 'dark'}
         source={{ uri: url }}
-        style={[styles.webview, paneMargins, { marginBottom: bottomBarInset }]}
+        style={[
+          styles.webview,
+          paneMargins,
+          { marginBottom: avoidsBottomBar ? bottomBarInset : 0 },
+        ]}
       />
       {loadState === 'loading' ? <LoadingOverlay label={t('common:webview.loadingLabel')} /> : null}
     </View>

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { act, cleanup, fireEvent, within } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, waitFor, within } from '@testing-library/react-native';
 
 import { HomeScreen } from './HomeScreen';
 import { track } from '../../analytics';
@@ -460,10 +460,16 @@ describe('HomeScreen', () => {
 
         expect(navigation.replaceParams).toHaveBeenCalledWith({ ...result, ...page });
         expect(navigation.navigate).not.toHaveBeenCalled();
-        expect(screen.getByTestId('split-result-pane')).toHaveStyle({ left: 0, width: 450 });
-        expect(screen.getByTestId('split-form-pane', { includeHiddenElements: true })).toHaveStyle({
-          display: 'none',
-        });
+        const resultPane = screen.getByTestId('split-result-pane');
+        expect(resultPane).toHaveStyle({ left: 0, width: 450 });
+        // Slides over from the trailing pane, while the form stays until it is covered.
+        expect(StyleSheet.flatten(resultPane.props.style).transform).toEqual([{ translateX: 450 }]);
+        expect(screen.getByTestId('split-form-pane')).toHaveStyle({ left: 0 });
+        await waitFor(() =>
+          expect(
+            screen.getByTestId('split-form-pane', { includeHiddenElements: true })
+          ).toHaveStyle({ display: 'none' })
+        );
         const pagePane = screen.getByTestId('split-page-pane');
         expect(pagePane).toHaveStyle({ left: 450 });
         expect(within(pagePane).getByText('博客來 - 書')).toBeOnTheScreen();
@@ -494,6 +500,18 @@ describe('HomeScreen', () => {
         expect(StyleSheet.flatten(screen.getByTestId('mock-webview').props.style)).toMatchObject({
           marginLeft: 8,
           marginRight: 84,
+        });
+      });
+
+      it('lets the page reach the bottom edge, as the tab bar is in the side rail', async () => {
+        const screen = await renderSplitHome(
+          createNavigation(),
+          { ...result, ...page },
+          { safeAreaInsets: { bottom: 20 } }
+        );
+
+        expect(StyleSheet.flatten(screen.getByTestId('mock-webview').props.style)).toMatchObject({
+          marginBottom: 0,
         });
       });
 

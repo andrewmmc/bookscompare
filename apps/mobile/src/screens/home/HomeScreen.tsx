@@ -362,13 +362,19 @@ export function HomeScreen({ navigation, route }: Props) {
         )}
       </SplitPane>
       {page ? (
-        <SplitPane key="page" testID="split-page-pane" slot="trailing" style={styles.formPane}>
+        <SplitPane
+          key="page"
+          testID="split-page-pane"
+          slot="trailing"
+          slidesIn
+          style={styles.formPane}
+        >
           <PaneHeader
             testID="web-page-pane-header"
             title={page.title}
             trailing={<ShareButton title={page.title} url={page.url} />}
           />
-          <WebPage key={page.url} url={page.url} />
+          <WebPage key={page.url} url={page.url} avoidsBottomBar={false} />
         </SplitPane>
       ) : null}
     </SplitPanes>
