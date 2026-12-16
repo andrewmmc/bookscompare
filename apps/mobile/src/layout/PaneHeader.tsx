@@ -12,6 +12,8 @@ import type { ReactNode } from 'react';
 
 interface PaneHeaderProps {
   title: string;
+  /** Large title, for the pane a tab opens on. */
+  large?: boolean;
   /** Bar buttons, grouped on one glass capsule like native header items. */
   trailing?: ReactNode;
   testID?: string;
@@ -44,7 +46,7 @@ function BarButtonGroup({ children }: { children: ReactNode }) {
  * Top bar for one pane of `SplitPanes`, in place of the stack header, which would span both panes.
  * Keep it inside the pane so it stays within the pane's columns and below the status bar.
  */
-export function PaneHeader({ title, trailing, testID }: PaneHeaderProps) {
+export function PaneHeader({ title, large = false, trailing, testID }: PaneHeaderProps) {
   const { colors } = useTheme();
   const { top } = useSafeAreaInsets();
   const layout = useAdaptiveLayout();
@@ -59,7 +61,11 @@ export function PaneHeader({ title, trailing, testID }: PaneHeaderProps) {
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        style={[typography.title2, styles.title, { color: colors.ink }]}
+        style={[
+          large ? typography.largeTitle : typography.title2,
+          styles.title,
+          { color: colors.ink },
+        ]}
       >
         {title}
       </Text>

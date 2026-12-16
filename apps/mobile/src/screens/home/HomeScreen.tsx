@@ -306,6 +306,7 @@ export function HomeScreen({ navigation, route }: Props) {
         <>
           <PaneHeader
             testID="split-leading-header"
+            large
             title={t('navigation:navigation.home')}
             trailing={<HistoryButton onPress={() => navigation.navigate('History')} />}
           />
