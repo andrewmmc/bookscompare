@@ -233,3 +233,4 @@ Prefer the narrowest check that meaningfully validates the change:
 - Editing Traditional Chinese text can fail if a patch relies on brittle exact multi-byte matches. Prefer smaller hunks with nearby ASCII anchors or inspect bytes/line content before retrying.
 - App Store preview PNGs with alpha channels are rejected. Use `npm run validate:appstore-images` after regenerating previews.
 - Node.js >=22 is required (see `.nvmrc`).
+- Bookstore scrapers break when stores change markup or bot rules. To debug, compare `/isbn/9789861755267` on `npm run dev:api` with production, then run the `parse*SearchResults` functions on saved live pages. Store sites (Cloudflare WAF, Cite 429s, Books.com.tw managed challenges) block plain `curl`/Node and rate-limit repeated probes, so space requests and fetch through workerd (`wrangler dev`) rather than Node. Production Workers can still be blocked when local runs pass.
