@@ -138,6 +138,12 @@ export function WebPage({ url, avoidsBottomBar = true }: WebPageProps) {
             return true;
           }
 
+          // Embedded frames (such as a store's YouTube trailer) load in the page; opening them
+          // externally would leave the app as soon as the page loads.
+          if (request.isTopFrame === false) {
+            return requestOrigin !== null;
+          }
+
           if (requestOrigin) {
             void openExternalUrl(request.url);
           }

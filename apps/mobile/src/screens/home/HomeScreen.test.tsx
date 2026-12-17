@@ -416,6 +416,18 @@ describe('HomeScreen', () => {
       expect(navigation.navigate).not.toHaveBeenCalled();
     });
 
+    it('shows the search beside it in the form, such as one opened from history', async () => {
+      const navigation = createNavigation();
+      const screen = await renderSplitHome(navigation, { title: '設計' });
+
+      expect(screen.getByDisplayValue('設計')).toBeOnTheScreen();
+      expect(screen.getByPlaceholderText('輸入書名')).toBeOnTheScreen();
+
+      await act(() => navigation.replaceParams({ isbn: '9781402894626' }));
+
+      expect(screen.getByDisplayValue('9781402894626')).toBeOnTheScreen();
+    });
+
     it('renders the result for the screen params in the trailing pane', async () => {
       const screen = await renderSplitHome(createNavigation(), { title: '設計' });
 

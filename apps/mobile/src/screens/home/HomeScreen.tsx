@@ -159,6 +159,22 @@ export function HomeScreen({ navigation, route }: Props) {
     }
   }, [isSplit, navigation, page, selection]);
 
+  // While split, the form shows the search beside it, including one opened from History, the
+  // scanner or a link, so the two panes never disagree. Adjusted while rendering, as React
+  // recommends for state derived from a changing prop.
+  const shownSearch = isSplit && selection ? selection : null;
+  const [syncedSearch, setSyncedSearch] = useState<SearchResultParams | null>(null);
+  if (shownSearch !== syncedSearch) {
+    setSyncedSearch(shownSearch);
+    if (shownSearch && 'isbn' in shownSearch) {
+      setMode('isbn');
+      setIsbn(shownSearch.isbn);
+    } else if (shownSearch) {
+      setMode('title');
+      setTitle(shownSearch.title);
+    }
+  }
+
   // The stack header would span both panes, so each pane shows its own bar instead.
   useLayoutEffect(() => {
     if (!isSplit) {

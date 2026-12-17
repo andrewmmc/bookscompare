@@ -24,6 +24,8 @@ jest.mock('@expo/react-native-action-sheet', () => ({
   useActionSheet: () => ({ showActionSheetWithOptions: jest.fn() }),
 }));
 
+const mockFrameLoadAllowed = jest.fn();
+
 jest.mock('react-native-webview', () => ({
   WebView: ({
     style,
@@ -36,7 +38,7 @@ jest.mock('react-native-webview', () => ({
     onError?: () => void;
     onHttpError?: (event: { nativeEvent: { statusCode: number } }) => void;
     onLoadEnd?: () => void;
-    onShouldStartLoadWithRequest?: (request: { url: string }) => boolean;
+    onShouldStartLoadWithRequest?: (request: { url: string; isTopFrame?: boolean }) => boolean;
   }) => {
     const { View } = jest.requireActual('react-native');
 
@@ -48,6 +50,14 @@ jest.mock('react-native-webview', () => ({
         onTouchEnd={() => onHttpError?.({ nativeEvent: { statusCode: 404 } })}
         onAccessibilityTap={() =>
           onShouldStartLoadWithRequest?.({ url: 'https://attacker.example/phishing' })
+        }
+        onMagicTap={() =>
+          mockFrameLoadAllowed(
+            onShouldStartLoadWithRequest?.({
+              url: 'https://www.youtube.com/embed/video',
+              isTopFrame: false,
+            })
+          )
         }
         style={style}
       />
@@ -198,6 +208,26 @@ describe('WebViewScreen', () => {
     await fireEvent(screen.getByTestId('mock-webview'), 'accessibilityTap');
 
     expect(openExternalUrl).toHaveBeenCalledWith('https://attacker.example/phishing');
+  });
+
+  it('loads cross-origin embedded frames in the page instead of opening them', async () => {
+    const screen = await renderWithProviders(
+      <WebViewScreen
+        navigation={{ setOptions: jest.fn() } as never}
+        route={
+          {
+            key: 'SearchWebView',
+            name: 'SearchWebView',
+            params: { title: '測試頁面', url: 'https://example.com' },
+          } as never
+        }
+      />
+    );
+
+    await fireEvent(screen.getByTestId('mock-webview'), 'magicTap');
+
+    expect(mockFrameLoadAllowed).toHaveBeenCalledWith(true);
+    expect(openExternalUrl).not.toHaveBeenCalled();
   });
 
   it('opens failed pages externally from the error state', async () => {
