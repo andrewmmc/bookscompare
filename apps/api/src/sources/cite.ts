@@ -211,6 +211,8 @@ export async function fetchCiteOffers(
   const html = await fetchHtml(url, {
     headers: {
       'accept-language': DEFAULT_ACCEPT_LANGUAGE,
+      // Cite's WAF blocks search requests without a same-origin referer.
+      referer: `${CITE_BASE_URL}/`,
       'user-agent': DEFAULT_SCRAPER_USER_AGENT,
     },
     notFoundStatus: 404,

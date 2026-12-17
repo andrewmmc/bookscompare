@@ -23,6 +23,7 @@ import type { ProviderSearchOptions } from '../providers/types';
 const BOOKS_COM_TW_SOURCE_ID = 'books-com-tw';
 const BOOKS_COM_TW_SOURCE = sourceMeta(BOOKS_COM_TW_SOURCE_ID);
 const BOOKS_COM_TW_SEARCH_BASE_URL = 'https://search.books.com.tw/search/query/cat/';
+const BOOKS_COM_TW_REFERER = 'https://www.books.com.tw/';
 const BOOKS_COM_TW_SEARCH_CATEGORIES = ['001', '6'] as const;
 
 const RESULT_BLOCK_PATTERN = /<tbody id="itemlist_([A-Z0-9]+)">([\s\S]*?)<\/tbody>/g;
@@ -240,6 +241,7 @@ export async function fetchBooksComTwOffers(
       const html = await fetchHtml(url, {
         headers: {
           'accept-language': DEFAULT_ACCEPT_LANGUAGE,
+          referer: BOOKS_COM_TW_REFERER,
         },
         notFoundStatus: 404,
         errorLabel: 'Books.com.tw',

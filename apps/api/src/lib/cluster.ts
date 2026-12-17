@@ -11,13 +11,20 @@ import {
  * whitespace, strips simple punctuation/brackets. Keeps CJK characters as-is.
  */
 export function normalizeForClusterKey(input: string): string {
-  return input
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[\s\u3000]+/g, ' ')
-    .replace(/[()[\]【】（）「」『』:：,，.。!！?？\-—_/\\]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    input
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s\u3000]+/g, ' ')
+      .replace(/[()[\]【】（）「」『』:：,，.。!！?？\-—_/\\·‧・•]/g, ' ')
+      .replace(/\s+/g, ' ')
+      // Stores space CJK titles inconsistently, e.g. "神奇酷科學1：" vs "神奇酷科學 1:".
+      .replace(
+        / (?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}])|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) /gu,
+        ''
+      )
+      .trim()
+  );
 }
 
 /**
@@ -26,7 +33,10 @@ export function normalizeForClusterKey(input: string): string {
  */
 export function buildTitleAuthorClusterKey(title: string, author?: string): string {
   const normalizedTitle = normalizeForClusterKey(title);
-  const normalizedAuthor = author ? normalizeForClusterKey(author) : '';
+  // Stores differ on appending the original name, e.g. "詹姆斯．克利爾(James Clear)".
+  const normalizedAuthor = author
+    ? normalizeForClusterKey(author.replace(/\s*[(（][^()（）]*[)）]\s*/g, ' '))
+    : '';
 
   return `${normalizedTitle}|${normalizedAuthor}`;
 }
@@ -162,7 +172,7 @@ export function clusterToBookDetail(cluster: OfferCluster): BookDetail {
     authors: primary.authors,
     ...(primary.publisher ? { publisher: primary.publisher } : {}),
     ...(primary.publicationDate ? { publicationDate: primary.publicationDate } : {}),
-    imageUrl: primary.imageUrl,
+    imageUrl: primary.imageUrl || offers.find((offer) => offer.imageUrl)?.imageUrl || '',
     summary: primary.summary,
     offers,
   };

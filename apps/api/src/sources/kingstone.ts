@@ -29,7 +29,8 @@ const NO_RESULTS_PATTERN = /找不到與\s*[^\s]+\s*有關的結果/;
 const RESULT_COUNT_PATTERN = /全館搜尋共計\s*<span>(\d+)<\/span>\s*筆/;
 const RESULT_LIST_PATTERN = /<ul class="displaycol">([\s\S]*?)<\/ul>/;
 const RESULT_BLOCK_PATTERN =
-  /<li class="displayunit">([\s\S]*?)<\/li>\s*(?=<li class="displayunit">|$)/g;
+  /<li class="displayunit(?:\s[^"]*)?">([\s\S]*?)<\/li>\s*(?=<li class="displayunit[\s"]|$)/g;
+const RESTRICTED_IMAGE_PATTERN = /(?:cdn|assets)\.kingstone\.com\.tw\/images\/restricted\.[a-z]+/;
 
 function toKingstoneAbsoluteUrl(url: string): string {
   return new URL(decodeHtmlEntities(url), KINGSTONE_BASE_URL).toString();
@@ -98,9 +99,13 @@ function parseKingstoneProductType(block: string): string {
 
 function parseKingstonePublisher(block: string): string {
   const publisherBlock = matchFirst(/<span class="publish"\s*>([\s\S]*?)<\/span\s*>/, block);
-  const publisher = publisherBlock
-    ? matchFirst(/<a[^>]*>([\s\S]*?)<\/a\s*>/, publisherBlock)
-    : undefined;
+
+  // Some ebook and audiobook bundles list no publisher at all.
+  if (publisherBlock === undefined) {
+    return '';
+  }
+
+  const publisher = matchFirst(/<a[^>]*>([\s\S]*?)<\/a\s*>/, publisherBlock);
 
   if (!publisher) {
     throw new Error('Kingstone parser could not find the publisher.');
@@ -183,7 +188,7 @@ export function parseKingstoneSearchResults(html: string, requestUrl?: string): 
     ...(requestUrl ? { requestUrl } : {}),
     rows,
     getBlock: (match) => match[1],
-    shouldSkip: (block) => /cdn\.kingstone\.com\.tw\/images\/restricted\.[a-z]+/.test(block),
+    shouldSkip: (block) => RESTRICTED_IMAGE_PATTERN.test(block),
     parseOffer: parseKingstoneSearchOffer,
     incompleteRowMessage: 'Kingstone parser found an incomplete result row.',
   });

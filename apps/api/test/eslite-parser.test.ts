@@ -33,7 +33,7 @@ test('parseEsliteSearchResults returns normalized offers from API payload', asyn
       discountRate: 79,
       url: 'https://www.eslite.com/product/10012013192683129498002',
       imageUrl:
-        'https://www.eslite.com/b2b/newItem/2026/04/23/15138_112834247_313_mainCoverImage1.jpg',
+        'https://s.eslite.com/b2b/newItem/2026/04/23/15138_112834247_313_mainCoverImage1.jpg',
       badges: ['新書尚未入庫'],
     },
   ]);
@@ -142,4 +142,85 @@ test('parseEsliteSearchResults treats missing or null hits as no results', () =>
   assert.deepEqual(parseEsliteSearchResults({ hits: null }), []);
   assert.deepEqual(parseEsliteSearchResults({ hits: {} }), []);
   assert.deepEqual(parseEsliteSearchResults({ hits: { hit: null } }), []);
+});
+
+test('parseEsliteSearchResults handles the current live payload shape', async () => {
+  const offers = parseEsliteSearchResults(await readFixture('live-found.json'));
+
+  assert.deepEqual(
+    offers.map((offer) => ({
+      sourceProductId: offer.sourceProductId,
+      isbn: offer.isbn,
+      productType: offer.productType,
+      price: offer.price,
+      priceText: offer.priceText,
+      discountRate: offer.discountRate,
+      imageUrl: offer.imageUrl,
+    })),
+    [
+      {
+        sourceProductId: '2682687908008',
+        isbn: '9789861755267',
+        productType: '電子書',
+        price: 219,
+        priceText: '95折 219 元',
+        discountRate: 95,
+        imageUrl: 'https://s.eslite.com/b2b/newItem/ebook_init/main1_161787.jpg',
+      },
+      {
+        sourceProductId: '2681759319001',
+        isbn: '9789861755267',
+        productType: '中文書',
+        price: 260,
+        priceText: '79折 260 元',
+        discountRate: 79,
+        imageUrl: 'https://s.eslite.com/upload/product/o/2681759319001/ec1760858.jpg',
+      },
+      {
+        sourceProductId: '9789355437211',
+        isbn: '9789355437211',
+        productType: '外文書',
+        price: 1620,
+        priceText: '1620 元',
+        discountRate: undefined,
+        imageUrl: '',
+      },
+      {
+        sourceProductId: '2683095140004',
+        isbn: undefined,
+        productType: '中文書',
+        price: 260,
+        priceText: '79折 260 元',
+        discountRate: 79,
+        imageUrl:
+          'https://s.eslite.com/b2b/vendor/vendor177036678796720260206163311/mainCoverImage1_1601023.png',
+      },
+    ]
+  );
+});
+
+test('parseEsliteSearchResults treats unclassified hits as books unless marked otherwise', () => {
+  const fields = {
+    name: '書名',
+    url: '/product/1',
+    product_photo_url: '/cover.jpg',
+    manufacturer: ['麥田'],
+    manufacturer_date: '04/30/2026',
+    final_price: '100',
+    eslite_sn: '1',
+  };
+
+  assert.equal(parseEsliteSearchResults({ hits: { hit: [{ fields }] } }).length, 1);
+  assert.deepEqual(
+    parseEsliteSearchResults({
+      hits: {
+        hit: [
+          { fields: { ...fields, is_book: 'no' } },
+          { fields: { ...fields, is_book: 'no', mch: '521BBF300' } },
+          { fields: { ...fields, is_book: 'yes', mch: '521BBF300', restricted: 'yes' } },
+        ],
+      },
+    }),
+    []
+  );
 });

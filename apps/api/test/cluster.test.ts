@@ -51,9 +51,13 @@ test('normalizeForClusterKey lowercases, collapses whitespace, and strips punctu
   assert.equal(normalizeForClusterKey('Atomic  Habits'), 'atomic habits');
   assert.equal(normalizeForClusterKey('  原子習慣\u3000'), '原子習慣');
   assert.equal(normalizeForClusterKey('Atomic Habits: Tiny Changes'), 'atomic habits tiny changes');
-  assert.equal(normalizeForClusterKey('原子習慣（修訂版）'), '原子習慣 修訂版');
-  assert.equal(normalizeForClusterKey('原子習慣【全新版】'), '原子習慣 全新版');
+  assert.equal(normalizeForClusterKey('原子習慣（修訂版）'), '原子習慣修訂版');
+  assert.equal(normalizeForClusterKey('原子習慣【全新版】'), '原子習慣全新版');
   assert.equal(normalizeForClusterKey(''), '');
+  assert.equal(
+    normalizeForClusterKey('神奇酷科學 1: 人體的運作祕密'),
+    normalizeForClusterKey('神奇酷科學1：人體的運作祕密')
+  );
 });
 
 test('buildTitleAuthorClusterKey joins normalized title and author with a pipe', () => {
@@ -227,4 +231,25 @@ test('findClusterByTitleAuthor matches titles and authors from non-primary offer
   assert.equal(findClusterByTitleAuthor(clusters, '原子習慣', 'JAMES CLEAR'), clusters[0]);
   assert.equal(findClusterByTitleAuthor(clusters, '原子習慣'), clusters[0]);
   assert.equal(findClusterByTitleAuthor(clusters, '原子習慣', '詹姆斯．克利爾'), undefined);
+});
+
+test('clusterToBookDetail falls back to another offer cover when the primary has none', () => {
+  const [cluster] = clusterOffersIntoBooks([
+    createOffer({ sourceId: 'eslite', isbn: '9789861755267', summary: 'longest', imageUrl: '' }),
+    createOffer({ sourceId: 'kingstone', isbn: '9789861755267', imageUrl: 'https://img/k.jpg' }),
+  ]);
+
+  assert.ok(cluster);
+  assert.equal(clusterToBookDetail(cluster).imageUrl, 'https://img/k.jpg');
+});
+
+test('clusterOffersIntoBooks matches authors across interpunct styles and original-name suffixes', () => {
+  const clusters = clusterOffersIntoBooks([
+    createOffer({ sourceId: 'eslite', isbn: '9789861755267', authors: ['詹姆斯．克利爾'] }),
+    createOffer({ sourceId: 'books-com-tw', authors: ['詹姆斯‧克利爾', '蔡世偉'] }),
+    createOffer({ sourceId: 'cite', authors: ['詹姆斯．克利爾(James Clear)'] }),
+  ]);
+
+  assert.equal(clusters.length, 1);
+  assert.equal(clusters[0]?.offers.length, 3);
 });

@@ -52,6 +52,47 @@ test('parseKingstoneSearchResults returns search candidates for every matching r
   );
 });
 
+test('parseKingstoneSearchResults parses the current live search markup', async () => {
+  const offers = parseKingstoneSearchResults(await readFixture('live-found.html'));
+
+  assert.deepEqual(
+    offers.map((offer) => ({
+      sourceProductId: offer.sourceProductId,
+      title: offer.title,
+      productType: offer.productType,
+      authors: offer.authors,
+      publisher: offer.publisher,
+      price: offer.price,
+      discountRate: offer.discountRate,
+      imageUrl: offer.imageUrl,
+    })),
+    [
+      {
+        sourceProductId: '2011760319040',
+        title: '原子習慣：細微改變帶來巨大成就的實證法則',
+        productType: '中文書',
+        authors: ['詹姆斯．克利爾'],
+        publisher: '方智',
+        price: 260,
+        discountRate: 79,
+        imageUrl:
+          'https://assets.kingstone.com.tw/prodassets/fd32b_93ca7c8c3d13cdb081d91cee42dcdcm.jpg',
+      },
+      {
+        sourceProductId: '2800000263193',
+        title: '原子習慣【有聲書】',
+        productType: '電子書',
+        authors: [],
+        publisher: '',
+        price: 330,
+        discountRate: undefined,
+        imageUrl:
+          'https://assets.kingstone.com.tw/book/images/product/28000/2800000263193/2800000263193m.jpg',
+      },
+    ]
+  );
+});
+
 test('parseKingstoneSearchResults returns empty array for not-found fixture', async () => {
   const html = await readFixture('not-found.html');
 

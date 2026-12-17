@@ -19,9 +19,12 @@ test('fetchCiteOffers returns every parsed result', async (t) => {
     globalThis.fetch = originalFetch;
   });
 
-  globalThis.fetch = (async (input) => {
+  globalThis.fetch = (async (input, init) => {
     const url =
       typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+    // Cite's WAF returns 403 for search requests without a same-origin referer.
+    assert.equal(new Headers(init?.headers).get('referer'), 'https://www.cite.com.tw/');
 
     if (url === 'https://www.cite.com.tw/search_result?keywords=9786267698396') {
       return new Response(html, { status: 200 });

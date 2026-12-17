@@ -34,6 +34,8 @@ test('fetchHtml returns response text and applies a default user agent', async (
 
   assert.equal(html, '<html>ok</html>');
   assert.ok(receivedHeaders?.has('user-agent'));
+  assert.doesNotMatch(receivedHeaders?.get('user-agent') ?? '', /iPhone|Mobile/);
+  assert.match(receivedHeaders?.get('accept') ?? '', /^text\/html/);
 });
 
 test('fetchHtml preserves a caller-provided user agent', async (t) => {
