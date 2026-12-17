@@ -224,3 +224,31 @@ test('parseEsliteSearchResults treats unclassified hits as books unless marked o
     []
   );
 });
+
+test('parseEsliteSearchResults splits packed author strings and drops role labels', () => {
+  const fields = {
+    name: '書名',
+    url: '/product/1',
+    product_photo_url: '/cover.jpg',
+    manufacturer: ['究竟'],
+    manufacturer_date: '10/01/2013',
+    final_price: '237',
+    eslite_sn: '1',
+    mch: '111JJBJBB',
+  };
+  const authorsFor = (author: string[]) =>
+    parseEsliteSearchResults({ hits: { hit: [{ fields: { ...fields, author } }] } })[0]?.authors;
+
+  assert.deepEqual(authorsFor(['岸見一郎/ 古賀史健   追蹤作者']), ['岸見一郎', '古賀史健']);
+  assert.deepEqual(authorsFor(['史考特．費滋傑羅; 村上春樹/ 主編']), [
+    '史考特．費滋傑羅',
+    '村上春樹',
+  ]);
+  assert.deepEqual(authorsFor(['レイモンド・カ-ヴァ-/著;村上春樹/訳;']), [
+    'レイモンド・カ-ヴァ-',
+    '村上春樹',
+  ]);
+  assert.deepEqual(authorsFor(['查理．皮卡、煒煒']), ['查理．皮卡', '煒煒']);
+  assert.deepEqual(authorsFor(['王淑華 (小黛)']), ['王淑華 (小黛)']);
+  assert.deepEqual(authorsFor(['']), []);
+});

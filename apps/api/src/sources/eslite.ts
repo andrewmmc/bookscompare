@@ -17,6 +17,11 @@ const ESLITE_IMAGE_BASE_URL = 'https://s.eslite.com';
 const ESLITE_BOOK_MCH_PATTERN = /^[17]/;
 // Printed books: 1x1 Chinese, 1x3/1x4/1x5 foreign (Western, Japanese, other).
 const ESLITE_FOREIGN_BOOK_MCH_PATTERN = /^1\d[2-9]/;
+const ESLITE_AUTHOR_SEPARATOR_PATTERN = /[/／;；、]/;
+const ESLITE_AUTHOR_NOISE_PATTERN = /\s*追蹤作者\s*/g;
+// Role labels Eslite appends after names, e.g. "村上春樹/ 主編" or "村上春樹/訳;".
+const ESLITE_AUTHOR_ROLE_PATTERN =
+  /^(?:著|作|文|圖|繪|譯|訳|編|撰|撰文|主編|編著|編譯|原著|原作|監修|総監修|審訂|口述|作者|譯者|繪者|插畫|漫畫|マンガ)$/;
 
 interface EsliteSearchHitFields {
   name?: string;
@@ -100,6 +105,18 @@ function parseEsliteIsbn(fields: EsliteSearchHitFields): string | undefined {
   }
 
   return undefined;
+}
+
+// Eslite packs every contributor into one string, e.g. "岸見一郎/ 古賀史健   追蹤作者".
+function parseEsliteAuthors(rawAuthors: string[] | undefined): string[] {
+  const authors = (rawAuthors ?? [])
+    .flatMap((rawAuthor) =>
+      rawAuthor.replace(ESLITE_AUTHOR_NOISE_PATTERN, ' ').split(ESLITE_AUTHOR_SEPARATOR_PATTERN)
+    )
+    .map(normalizeWhitespace)
+    .filter((author) => author && !ESLITE_AUTHOR_ROLE_PATTERN.test(author));
+
+  return Array.from(new Set(authors));
 }
 
 function parseEsliteProductType(fields: EsliteSearchHitFields, name: string): string {
@@ -197,7 +214,7 @@ function parseEsliteOffer(hit: EsliteSearchHit): BookOffer {
     ...(isbn ? { isbn } : {}),
     title,
     productType,
-    authors: fields.author ?? [],
+    authors: parseEsliteAuthors(fields.author),
     publisher,
     publicationDate: parseEsliteDate(fields.manufacturer_date),
     summary: normalizeWhitespace(fields.description ?? ''),
