@@ -124,12 +124,15 @@ npm run typecheck -w @bookscompare/contracts
 - Generator: `scripts/generate-appstore-previews.sh`
 - Raw screenshots input: `assets/screenshot-*.png`
 - Generated output: `appstore-previews/preview-*.png`
+- iPhone Duo: capture raw inputs from an iPhone Duo simulator with `./scripts/capture-duo-screenshot.sh inner|outer N` (clean 9:41 status bar; saves to `assets/iphone-duo-inner|outer/`; rejects a display that is off), then `./scripts/generate-appstore-previews.sh --device duo-inner|duo-outer` (outputs `appstore-previews/iphone-duo-inner|outer/`). Sizes: inner 2853x2007 / 2007x2853, outer 1398x2034 / 2034x1398. The simulator's displays already have these sizes. Opening or closing the device needs the Simulator window; deep links (`bookscompare:///?title=...`, `&pageTitle=...&pageUrl=...`, `bookscompare:///about`) set app state without taps. Fastlane skips screenshots, so upload Duo sets in App Store Connect.
 - App Store PNGs must be RGB with no alpha channel. The generator intentionally uses `-alpha remove -alpha off -define png:color-type=2`.
 
 Useful checks:
 
 ```bash
 ./scripts/generate-appstore-previews.sh
+./scripts/generate-appstore-previews.sh --device duo-inner
+./scripts/generate-appstore-previews.sh --device duo-outer
 npm run validate:appstore-images
 ```
 

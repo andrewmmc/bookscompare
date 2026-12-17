@@ -16,21 +16,22 @@ if [ ! -d "$TARGET_DIR" ]; then
   exit 1
 fi
 
-accepted_sizes=" 1284x2778 2778x1284 1242x2688 2688x1242 "
+# iPhone 6.7" / 6.5", then iPhone Duo inner and outer displays.
+accepted_sizes=" 1284x2778 2778x1284 1242x2688 2688x1242 2007x2853 2853x2007 1398x2034 2034x1398 "
 found=0
 failed=0
 
 echo "Validating App Store preview PNGs in $TARGET_DIR"
 echo ""
 
-for file in "$TARGET_DIR"/*.png; do
-  [ -f "$file" ] || continue
+# Includes per-device subfolders such as iphone-duo-inner/.
+while IFS= read -r -d '' file; do
   found=$((found + 1))
 
   dims="$(magick identify -format '%wx%h' "$file")"
   channels="$(magick identify -format '%[channels]' "$file" | tr '[:upper:]' '[:lower:]')"
   image_type="$(magick identify -format '%[type]' "$file")"
-  name="$(basename "$file")"
+  name="${file#"$TARGET_DIR"/}"
 
   file_failed=0
 
@@ -54,7 +55,7 @@ for file in "$TARGET_DIR"/*.png; do
   else
     failed=1
   fi
-done
+done < <(find "$TARGET_DIR" -type f -name '*.png' -print0 | sort -z)
 
 if [ "$found" -eq 0 ]; then
   echo "Error: no PNG files found in $TARGET_DIR" >&2
