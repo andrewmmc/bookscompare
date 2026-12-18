@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   publish-ios:
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
       # Variable names predate the native app (EAS builds); they are kept so existing
       # repository secrets and variables keep working.
@@ -64,11 +64,6 @@ jobs:
 
       - name: Check app version
         run: ./apps/mobile/scripts/xcodebuild.sh check-version
-
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
