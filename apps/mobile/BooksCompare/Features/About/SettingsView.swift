@@ -61,7 +61,6 @@ struct SettingsView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .tint(Theme.accent)
         .navigationTitle(L("navigation.navigation.settings"))
         .navigationBarTitleDisplayMode(.inline)
         .alert(L("settings.settings.resetAllDataConfirmTitle"), isPresented: $confirmingReset) {

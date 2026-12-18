@@ -170,6 +170,10 @@ struct RouterTests {
         router.handle(URL(string: "bookscompare:///?title=Swift&pageTitle=Store&pageUrl=https://example.com/b")!)
         #expect(router.homePath == [.searchResult(.title("Swift")), .webPage(WebPage(title: "Store", url: "https://example.com/b", showsShare: true))])
 
+        router.handle(URL(string: "bookscompare:///history")!)
+        #expect(router.selectedTab == .search)
+        #expect(router.homePath == [.history])
+
         router.handle(URL(string: "bookscompare:///about")!)
         #expect(router.selectedTab == .about)
     }

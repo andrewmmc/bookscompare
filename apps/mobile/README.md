@@ -9,7 +9,7 @@ React Native app and keeps its bundle ID, iCloud container, URL scheme and store
 - Title search
 - Results from the BooksCompare API, filtered and sorted by the user's bookstore and book-type preferences
 - Bookstore pages in an in-app `WKWebView` or the browser
-- Search history and favourites with swipe to delete, shake (or tap) to undo, and sorting
+- Search history and favourites with swipe to delete, shake to undo (system-style alert), and sorting
 - iCloud key-value sync of preferences, history and favourites (payloads compatible with the RN app)
 - Traditional Chinese and English, switchable in the app; light, dark or system appearance
 - Two-pane search on wide windows (such as an open iPhone Duo)

@@ -9,6 +9,7 @@ struct AboutTab: View {
             AboutView()
                 .routeDestinations { router.aboutPath.append($0) }
         }
+        .tint(nil)
     }
 }
 

@@ -69,6 +69,7 @@ struct SearchFormView: View {
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
+                .tint(Theme.accent)
                 .disabled(pendingQuery == nil)
                 .padding(.top, Spacing.lg)
             }
@@ -148,5 +149,6 @@ struct HistoryButton: View {
         } label: {
             Label(L("home.home.historyAction"), systemImage: "clock.arrow.circlepath")
         }
+        .tint(.primary)
     }
 }

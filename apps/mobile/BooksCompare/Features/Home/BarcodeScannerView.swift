@@ -9,7 +9,7 @@ struct BarcodeScannerView: View {
     @State private var authorization = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var hasScanned = false
     @State private var scannedIsbn: String?
-    @State private var toast: ToastMessage?
+    @State private var showsInvalidBarcode = false
 
     var body: some View {
         content
@@ -59,13 +59,14 @@ struct BarcodeScannerView: View {
             CameraScannerView(onCode: handle)
                 .ignoresSafeArea(edges: .bottom)
             VStack(spacing: Spacing.xl) {
-                Text(L("home.scanner.helpText"))
+                Text(showsInvalidBarcode ? L("home.scanner.invalidBarcode") : L("home.scanner.helpText"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Spacing.md)
                     .padding(.vertical, Spacing.xs)
-                    .background(.ultraThinMaterial.opacity(0.9), in: Capsule())
+                    .background(showsInvalidBarcode ? AnyShapeStyle(Color.red.opacity(0.85)) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
+                    .animation(.snappy, value: showsInvalidBarcode)
                     .environment(\.colorScheme, .dark)
                 ScanFrame()
                     .frame(width: 280, height: 160)
@@ -74,7 +75,11 @@ struct BarcodeScannerView: View {
             .allowsHitTesting(false)
         }
         .background(.black)
-        .toast($toast)
+        .task(id: showsInvalidBarcode) {
+            guard showsInvalidBarcode else { return }
+            try? await Task.sleep(for: .milliseconds(2500))
+            showsInvalidBarcode = false
+        }
     }
 
     private func requestAccess() async {
@@ -86,9 +91,9 @@ struct BarcodeScannerView: View {
         guard !hasScanned else { return }
         let isbn = ISBN.normalize(code)
         guard ISBN.isValid(isbn) else {
-            if toast == nil {
+            if !showsInvalidBarcode {
                 Analytics.track("barcode_scanner_invalid_barcode")
-                toast = ToastMessage(text: L("home.scanner.invalidBarcode"), duration: .milliseconds(2500))
+                showsInvalidBarcode = true
             }
             return
         }

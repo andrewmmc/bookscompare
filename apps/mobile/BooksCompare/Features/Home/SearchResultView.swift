@@ -166,7 +166,7 @@ struct SearchResultActions: View {
             Label(copyLabel, systemImage: copied ? "checkmark" : "doc.on.doc")
                 .contentTransition(.symbolEffect(.replace))
         }
-        .tint(copied ? Theme.accent : nil)
+        .tint(copied ? Theme.accent : .primary)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         .task(id: copied) {
             guard copied else { return }
@@ -184,7 +184,7 @@ struct SearchResultActions: View {
         } label: {
             Label(L("search.searchResult.sortAccessibilityLabel"), systemImage: "arrow.up.arrow.down")
         }
-        .tint(sortMode == .price ? nil : Theme.accent)
+        .tint(sortMode == .price ? .primary : Theme.accent)
 
         if case .isbn(let isbn) = query, let title = data?.bookTitle, !title.isEmpty {
             let isFavourite = app.isFavourite(isbn)
@@ -203,7 +203,7 @@ struct SearchResultActions: View {
                 )
                 .contentTransition(.symbolEffect(.replace))
             }
-            .tint(isFavourite ? Theme.accent : nil)
+            .tint(isFavourite ? Theme.accent : .primary)
             .sensoryFeedback(.impact(weight: .light), trigger: isFavourite)
         }
     }

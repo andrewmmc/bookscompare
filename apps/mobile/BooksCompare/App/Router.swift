@@ -107,7 +107,7 @@ final class Router {
     }
 
     /// `bookscompare:///?isbn=…`, `?title=…` (optionally with `pageTitle` and `pageUrl`),
-    /// `bookscompare:///favourites` and `bookscompare:///about`.
+    /// `bookscompare:///history`, `bookscompare:///favourites` and `bookscompare:///about`.
     func handle(_ url: URL) {
         guard url.scheme?.lowercased() == "bookscompare" else {
             return
@@ -128,6 +128,9 @@ final class Router {
         case "favourites":
             selectedTab = .favourites
             favouritesPath.removeAll()
+        case "history":
+            selectedTab = .search
+            homePath = [.history]
         default:
             let query: SearchQuery? = if let isbn = item("isbn") {
                 .isbn(ISBN.normalize(isbn))

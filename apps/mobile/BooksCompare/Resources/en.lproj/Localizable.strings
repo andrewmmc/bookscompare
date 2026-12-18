@@ -78,7 +78,7 @@
 "library.history.isbnLabel" = "ISBN %@";
 "library.history.deleteAction" = "Remove";
 "library.history.deleteAccessibilityLabel" = "Delete history entry";
-"library.history.deletedUndoHint" = "Deleted. Shake your phone to undo.";
+"library.history.undoDeleteTitle" = "Undo Delete";
 "library.history.clearAllAction" = "Clear all";
 "library.history.clearAllConfirmTitle" = "Clear all history?";
 "library.history.clearAllConfirmMessage" = "This cannot be undone. All search and scan history will be removed.";
@@ -93,7 +93,7 @@
 "library.favourites.removeAction" = "Remove";
 "library.favourites.addAccessibilityLabel" = "Add to favourites";
 "library.favourites.removeAccessibilityLabel" = "Remove from favourites";
-"library.favourites.deletedUndoHint" = "Removed from favourites. Shake your phone to undo.";
+"library.favourites.undoRemoveTitle" = "Undo Remove";
 "library.favourites.clearAllAction" = "Clear all";
 "library.favourites.clearAllConfirmTitle" = "Clear all favourites?";
 "library.favourites.clearAllConfirmMessage" = "This cannot be undone. All saved books will be removed.";

@@ -21,7 +21,7 @@ struct SelectionPreferenceView<Value: Hashable>: View {
                             if option.value == selection {
                                 Image(systemName: "checkmark")
                                     .fontWeight(.semibold)
-                                    .foregroundStyle(Theme.accent)
+                                    .foregroundStyle(.tint)
                             }
                         }
                         .contentShape(Rectangle())
@@ -61,7 +61,6 @@ struct TogglePreferenceView<Value: Hashable>: View {
             }
         }
         .listStyle(.insetGrouped)
-        .tint(Theme.accent)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }

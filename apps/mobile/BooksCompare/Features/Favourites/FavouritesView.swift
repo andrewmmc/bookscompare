@@ -9,6 +9,7 @@ struct FavouritesTab: View {
             FavouritesView()
                 .routeDestinations { router.favouritesPath.append($0) }
         }
+        .tint(nil)
     }
 }
 
@@ -16,7 +17,7 @@ struct FavouritesView: View {
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
     @State private var undoCandidate: Favourite?
-    @State private var toast: ToastMessage?
+    @State private var confirmingUndo = false
     @State private var confirmingClear = false
 
     private var entries: [Favourite] {
@@ -43,6 +44,7 @@ struct FavouritesView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .foregroundStyle(.primary)
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -70,8 +72,13 @@ struct FavouritesView: View {
         } message: {
             Text(L("library.favourites.clearAllConfirmMessage"))
         }
-        .toast($toast, action: { undo(method: "button") }, onDismiss: { undoCandidate = nil })
-        .onShake { undo(method: "shake") }
+        .alert(L("library.favourites.undoRemoveTitle"), isPresented: $confirmingUndo) {
+            Button(L("library.favourites.cancelAction"), role: .cancel) {}
+            Button(L("common.undoAction"), action: undo)
+        }
+        .onShake {
+            if undoCandidate != nil { confirmingUndo = true }
+        }
     }
 
     private func row(_ favourite: Favourite) -> some View {
@@ -98,14 +105,12 @@ struct FavouritesView: View {
         Analytics.track("favourite_remove", ["source": "favourites_swipe"])
         app.removeFavourite(isbn: favourite.isbn)
         undoCandidate = favourite
-        toast = ToastMessage(text: L("library.favourites.deletedUndoHint"), actionLabel: L("common.undoAction"))
     }
 
-    private func undo(method: String) {
+    private func undo() {
         guard let favourite = undoCandidate else { return }
         undoCandidate = nil
-        toast = nil
-        Analytics.track("favourite_remove_undo", ["method": method])
+        Analytics.track("favourite_remove_undo", ["method": "shake"])
         app.restoreFavourite(favourite)
     }
 }

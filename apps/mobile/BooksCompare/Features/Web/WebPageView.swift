@@ -30,6 +30,7 @@ struct WebShareButton: View {
                 Label(L("common.webview.shareAccessibility"), systemImage: "square.and.arrow.up")
             }
             .simultaneousGesture(TapGesture().onEnded { Analytics.track("webview_share") })
+            .tint(.primary)
         }
     }
 }

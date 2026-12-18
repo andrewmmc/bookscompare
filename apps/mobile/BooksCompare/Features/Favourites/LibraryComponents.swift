@@ -59,6 +59,7 @@ struct LibraryToolbar: ToolbarContent {
             } label: {
                 Label(strings("sortAction"), systemImage: "arrow.up.arrow.down")
             }
+            .tint(.primary)
             Button {
                 onClearTapped()
                 confirmingClear = true
@@ -66,6 +67,7 @@ struct LibraryToolbar: ToolbarContent {
                 Label(strings("clearAllAction"), systemImage: "trash")
             }
             .disabled(clearDisabled)
+            .tint(.primary)
         }
     }
 }

@@ -32,6 +32,7 @@ struct PaneHeader<Leading: View, Trailing: View>: View {
         .padding(.horizontal, Spacing.md)
         .padding(.bottom, Spacing.xs)
         .buttonStyle(.borderless)
+        .tint(.primary)
         .labelStyle(.iconOnly)
         .imageScale(.large)
         .background(.bar)

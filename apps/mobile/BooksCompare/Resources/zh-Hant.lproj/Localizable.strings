@@ -78,7 +78,7 @@
 "library.history.isbnLabel" = "ISBN %@";
 "library.history.deleteAction" = "移除";
 "library.history.deleteAccessibilityLabel" = "刪除搜尋記錄";
-"library.history.deletedUndoHint" = "已刪除。搖動手機即可還原。";
+"library.history.undoDeleteTitle" = "還原刪除";
 "library.history.clearAllAction" = "全部清除";
 "library.history.clearAllConfirmTitle" = "清除所有搜尋記錄？";
 "library.history.clearAllConfirmMessage" = "此動作無法復原，所有搜尋記錄都會被移除。";
@@ -93,7 +93,7 @@
 "library.favourites.removeAction" = "移除";
 "library.favourites.addAccessibilityLabel" = "加入收藏";
 "library.favourites.removeAccessibilityLabel" = "從收藏中移除";
-"library.favourites.deletedUndoHint" = "已從收藏移除。搖動手機即可還原。";
+"library.favourites.undoRemoveTitle" = "還原移除";
 "library.favourites.clearAllAction" = "全部清除";
 "library.favourites.clearAllConfirmTitle" = "清除所有收藏？";
 "library.favourites.clearAllConfirmMessage" = "此動作無法復原，所有已收藏的書本都會被移除。";

@@ -25,6 +25,7 @@ struct HomeTab: View {
             }
             .routeDestinations { router.homePath.append($0) }
         }
+        .tint(nil)
         .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
             router.setHomeSplit(sizeClass == .regular)
         }

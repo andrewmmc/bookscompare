@@ -4,7 +4,7 @@ struct HistoryView: View {
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
     @State private var undoCandidate: HistoryEntry?
-    @State private var toast: ToastMessage?
+    @State private var confirmingUndo = false
     @State private var confirmingClear = false
 
     private var entries: [HistoryEntry] {
@@ -31,6 +31,7 @@ struct HistoryView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .foregroundStyle(.primary)
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -58,8 +59,13 @@ struct HistoryView: View {
         } message: {
             Text(L("library.history.clearAllConfirmMessage"))
         }
-        .toast($toast, action: { undo(method: "button") }, onDismiss: { undoCandidate = nil })
-        .onShake { undo(method: "shake") }
+        .alert(L("library.history.undoDeleteTitle"), isPresented: $confirmingUndo) {
+            Button(L("library.history.cancelAction"), role: .cancel) {}
+            Button(L("common.undoAction"), action: undo)
+        }
+        .onShake {
+            if undoCandidate != nil { confirmingUndo = true }
+        }
     }
 
     private func open(_ entry: HistoryEntry) {
@@ -71,14 +77,12 @@ struct HistoryView: View {
         Analytics.track("history_remove_entry", ["type": entry.typeName, "source": "history_swipe"])
         app.removeHistory(entry)
         undoCandidate = entry
-        toast = ToastMessage(text: L("library.history.deletedUndoHint"), actionLabel: L("common.undoAction"))
     }
 
-    private func undo(method: String) {
+    private func undo() {
         guard let entry = undoCandidate else { return }
         undoCandidate = nil
-        toast = nil
-        Analytics.track("history_remove_undo", ["type": entry.typeName, "method": method])
+        Analytics.track("history_remove_undo", ["type": entry.typeName, "method": "shake"])
         app.restoreHistory(entry)
     }
 }
