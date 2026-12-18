@@ -69,9 +69,6 @@ jobs:
       - name: API coverage
         run: npm run coverage:api | tee api-coverage.txt
 
-      - name: Mobile coverage
-        run: npm run coverage:mobile | tee mobile-coverage.txt
-
       - name: Publish coverage summary
         if: always()
         run: |
@@ -103,29 +100,6 @@ jobs:
             }
           }
 
-          markdown += '### Mobile\n\n';
-
-          if (fs.existsSync('apps/mobile/coverage/coverage-summary.json')) {
-            const summary = JSON.parse(
-              fs.readFileSync('apps/mobile/coverage/coverage-summary.json', 'utf8')
-            );
-            const total = summary.total;
-            const percent = (value) => `${Number(value).toFixed(2)}%`;
-
-            markdown += [
-              '| Metric | Coverage | Covered / Total |',
-              '| --- | ---: | ---: |',
-              `| Statements | ${percent(total.statements.pct)} | ${total.statements.covered} / ${total.statements.total} |`,
-              `| Branches | ${percent(total.branches.pct)} | ${total.branches.covered} / ${total.branches.total} |`,
-              `| Functions | ${percent(total.functions.pct)} | ${total.functions.covered} / ${total.functions.total} |`,
-              `| Lines | ${percent(total.lines.pct)} | ${total.lines.covered} / ${total.lines.total} |`,
-            ].join('\n');
-
-            markdown += '\n';
-          } else {
-            markdown += 'Coverage summary unavailable.\n';
-          }
-
           fs.appendFileSync(summaryPath, markdown);
           EOF
 
@@ -137,9 +111,6 @@ jobs:
           if-no-files-found: ignore
           path: |
             api-coverage.txt
-            mobile-coverage.txt
-            apps/mobile/coverage/coverage-summary.json
-            apps/mobile/coverage/lcov.info
 
       - name: API deploy dry-run
         run: npm run check:api
@@ -147,27 +118,26 @@ jobs:
       - name: Validate App Store release notes
         run: ./scripts/validate-release-notes.sh
 
-  mobile-bundle:
-    runs-on: ubuntu-latest
+  ios:
+    runs-on: macos-26
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
         with:
-          node-version: 22
-          cache: npm
+          xcode-version: latest-stable
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: apps/mobile/build/DerivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('apps/mobile/BooksCompare.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
-      - name: Export iOS bundle
-        working-directory: apps/mobile
-        run: |
-          cp .env.example .env
-          npm exec -- expo export --platform ios --output-dir "$RUNNER_TEMP/mobile-ios-export"
+      - name: Build and test iOS app
+        run: ./apps/mobile/scripts/xcodebuild.sh test CODE_SIGNING_ALLOWED=NO
 
   deploy-api:
     needs:

@@ -1,0 +1,4 @@
+// App Store version, kept in sync with package.json by scripts/bump-version.sh.
+MARKETING_VERSION = 2.12.1
+// Release builds override this with the next TestFlight build number (see fastlane/Fastfile).
+CURRENT_PROJECT_VERSION = 1

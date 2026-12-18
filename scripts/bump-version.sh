@@ -52,11 +52,20 @@ pkg.version = '${next}';
 fs.writeFileSync('${PKG_PATH}', JSON.stringify(pkg, null, 2) + '\n');
 "
 
+FILES=("${PKG_PATH}" package-lock.json)
+if [[ "$PACKAGE" == "mobile" ]]; then
+  # The Xcode project reads its App Store version from this xcconfig.
+  XCCONFIG="apps/mobile/Config/Version.xcconfig"
+  sed -i.bak -E "s/^MARKETING_VERSION = .*/MARKETING_VERSION = ${next}/" "$XCCONFIG"
+  rm -f "${XCCONFIG}.bak"
+  FILES+=("$XCCONFIG")
+fi
+
 echo "Bumped ${SCOPE} ${current} → ${next} (${BUMP})"
 
 npm install --package-lock-only --ignore-scripts
 
-git add "${PKG_PATH}" package-lock.json
+git add "${FILES[@]}"
 git commit -m "chore(${SCOPE}): bump version to ${next}"
 
 if [[ "$PACKAGE" == "mobile" ]]; then

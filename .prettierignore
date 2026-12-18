@@ -8,3 +8,7 @@ coverage
 .DS_Store
 pnpm-lock.yaml
 **/test/fixtures/**
+
+# Xcode-managed files (Xcode rewrites them in its own format)
+*.xcassets
+*.xcodeproj

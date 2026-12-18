@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BooksCompareAPIBaseURL</key>
+	<string>$(BOOKSCOMPARE_API_BASE_URL)</string>
+	<key>BooksComparePostHogKey</key>
+	<string>$(BOOKSCOMPARE_POSTHOG_KEY)</string>
+	<key>BooksComparePostHogHost</key>
+	<string>$(BOOKSCOMPARE_POSTHOG_HOST)</string>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.andrewmmc.BookPriceApp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bookscompare</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

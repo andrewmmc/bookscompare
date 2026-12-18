@@ -23,7 +23,7 @@
 
 好書價是專為台灣讀者打造的書本比價 App。不需要註冊帳號、不會把你導到莫名其妙的廣告頁，只做一件事：在博客來、金石堂、誠品線上、城邦讀書花園之間，幫你找出最便宜的那一本書。
 
-整個專案以 monorepo 形式管理，包含 iOS 行動 App、提供比價結果的 Cloudflare Workers API，以及兩端共用的 TypeScript 型別。
+整個專案以 monorepo 形式管理，包含原生 iOS App（Swift / SwiftUI）、提供比價結果的 Cloudflare Workers API，以及共用的 TypeScript API 合約。
 
 ## 為什麼要做好書價
 
@@ -94,17 +94,17 @@ apps/
       services/   # 以 ISBN / 書名查詢的服務層,負責 fan-out
       sources/    # 各書店的爬蟲與來源轉接器
       index.ts
-  mobile/     # Expo SDK 58 iOS-first App
-    src/
-      app/        # Expo Router 路由檔（原生分頁 + 各分頁 stack）
-      analytics/  # PostHog 串接
-      api/        # API client
-      components/
-      i18n/       # zh-TW / en JSON namespace 翻譯與語言解析
-      lib/
-      navigation/ # NativeTabs 分頁與各分頁 Stack 設定
-      screens/    # 首頁、關於、共用畫面
-      theme/
+  mobile/     # 原生 iOS App（Swift、SwiftUI）
+    BooksCompare/
+      App/          # App 進入點、全域狀態、路由、分頁、深層連結
+      Core/         # ISBN、API 合約（packages/contracts 的 Swift 版本）、API client
+      Storage/      # 偏好設定、搜尋記錄、收藏、iCloud 同步、AsyncStorage 資料轉移
+      Features/     # 搜尋、結果、掃描、記錄、收藏、關於／設定、網頁
+      Components/   # 共用 SwiftUI 元件
+      Localization/ # App 內切換語言
+      Resources/    # 素材、zh-Hant / en 字串、隱私清單
+    BooksCompareTests/  # Swift Testing 單元測試
+    Config/       # xcconfig、Info.plist、entitlements
 packages/
   contracts/  # 兩端共用 TypeScript 型別 (BookOffer, SearchResponse, BookDetailResponse, ...)
 ```
@@ -123,16 +123,16 @@ packages/
 
 ### Mobile
 
-- **框架**：Expo SDK 58、React Native 0.88、React 19.3。
-- **導覽**：Expo Router（原生 `NativeTabs` 分頁，iOS 26+ 為 Liquid Glass；各分頁使用原生 `Stack`）。
-- **資料**：TanStack React Query。
-- **UI**：React Native Paper、`@expo/vector-icons`、`@expo/react-native-action-sheet`。
-- **相機 / 條碼**：`expo-camera`。
-- **WebView**：`react-native-webview`。
-- **多語系**：`expo-localization`，繁體中文與英文。
-- **分析**：`posthog-react-native`。
-- **測試**：Jest、`jest-expo`、`@testing-library/react-native`。
-- **環境變數**：`EXPO_PUBLIC_API_BASE_URL` 指向 API（預設 `http://localhost:8787`）。
+- **技術**：Swift 6、SwiftUI（需要時使用 UIKit / AVFoundation / WebKit），不使用 React Native。
+- **最低版本**：iOS 17.0，僅支援 iPhone；使用 Xcode 27 建置。
+- **導覽**：系統 `TabView`（iOS 26+ 為 Liquid Glass），每個分頁使用 `NavigationStack`；寬螢幕（例如展開的 iPhone Duo）會並排顯示搜尋欄與結果。
+- **相機 / 條碼**：`AVCaptureMetadataOutput`（EAN-13、Code 128、Code 39）。
+- **WebView**：`WKWebView`。
+- **多語系**：`Localizable.strings`，繁體中文與英文，可在 App 內切換。
+- **儲存 / 同步**：`UserDefaults` 與 iCloud key-value store，相容舊版 React Native App 的資料。
+- **分析**：`posthog-ios`（Swift Package），需使用者同意。
+- **測試**：Swift Testing（`xcodebuild test`）。
+- **設定**：`apps/mobile/Config/App.xcconfig`；本機可在 `Config/Local.xcconfig` 覆寫（例如 `BOOKSCOMPARE_API_BASE_URL`）。
 
 ### Contracts
 
@@ -148,7 +148,7 @@ packages/
 
 - Node.js 22 以上（請參考 `.nvmrc`）
 - npm（本專案使用 npm workspaces，workspace 範圍為 `apps/*` 與 `packages/*`）
-- Xcode / CocoaPods（執行 iOS 原生流程時需要）
+- Xcode 27 或以上（開發 iOS App 時需要）
 
 ### 安裝相依
 
@@ -164,13 +164,13 @@ npm install
 npm run dev:api          # http://localhost:8787
 ```
 
-在另一個終端機啟動 Expo 開發伺服器（先複製 `apps/mobile/.env.example` 為 `.env`）：
+用 Xcode 開啟並執行 iOS App（如要連到本機 API，先複製 `apps/mobile/Config/Local.xcconfig.example` 為 `Local.xcconfig` 並設定 `BOOKSCOMPARE_API_BASE_URL`）：
 
 ```bash
-npm run dev:mobile
+npm run open:mobile
 ```
 
-直接在 iOS 模擬器執行：
+或在終端機建置並於 iOS 模擬器啟動：
 
 ```bash
 npm run ios:mobile
@@ -184,7 +184,8 @@ npm run lint             # ESLint
 npm run lint:fix         # ESLint 自動修正
 npm run format           # Prettier
 npm run test             # API 測試 (tsx --test)
-npm run test:mobile      # Mobile 測試 (Jest)
+npm run build:mobile     # 建置 iOS App (xcodebuild)
+npm run test:mobile      # iOS 單元測試 (xcodebuild test)
 npm run check:api        # Wrangler 部署 dry-run
 npm run verify           # typecheck + lint + tests + worker check
 npm run deploy:api       # 部署 API 到 Cloudflare Workers
@@ -192,7 +193,7 @@ npm run deploy:api       # 部署 API 到 Cloudflare Workers
 
 ## 開發守則
 
-- 所有套件皆使用 TypeScript 並啟用 strict mode。
+- TypeScript 套件皆啟用 strict mode；iOS App 使用 Swift 6。
 - 共用的 API 回應型別一律放在 `packages/contracts`，避免在 app 之間重複定義。
 - 來源 ID 必須對齊 `BOOK_SOURCES`（`books-com-tw`、`kingstone`、`cite`、`eslite`）。
 - API 僅支援 `GET`，其他方法一律回傳 `METHOD_NOT_ALLOWED`。

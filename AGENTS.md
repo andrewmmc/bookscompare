@@ -7,7 +7,7 @@ This file provides context and guidance for AI assistants working in this reposi
 **BooksCompare** is an npm monorepo for a book price comparison app targeting Taiwan bookstores with:
 
 - `apps/api` — Cloudflare Workers backend (Wrangler, no framework)
-- `apps/mobile` — Expo SDK 58 React Native mobile app (iOS-first)
+- `apps/mobile` — Native iOS app (Swift 6, SwiftUI, Xcode project; no React Native)
 - `packages/contracts` — Shared API response contracts (TypeScript types)
 
 ## Monorepo Tooling
@@ -16,7 +16,8 @@ This file provides context and guidance for AI assistants working in this reposi
 - **Node**: `>=22` (see `.nvmrc`)
 - **Linter**: ESLint (config at `eslint.config.mjs`)
 - **Formatter**: Prettier (config at `.prettierrc.json`)
-- **Git hooks**: Lefthook runs Prettier + ESLint on pre-commit and typecheck on pre-push
+- **Git hooks**: Lefthook runs Prettier + ESLint (and the mobile version check) on pre-commit and typecheck on pre-push
+- **iOS**: Xcode 27+; the mobile workspace's npm scripts wrap `apps/mobile/scripts/xcodebuild.sh`
 
 ## Common Commands
 
@@ -26,12 +27,12 @@ npm install
 
 # Development
 npm run dev:api          # Start Cloudflare Worker locally (port 8787)
-npm run dev:mobile       # Start Expo dev server (expo start --clear)
+npm run open:mobile      # Open apps/mobile/BooksCompare.xcodeproj in Xcode
+npm run ios:mobile       # Build, install and launch the iOS app on a simulator
 
-# Type checking
+# Type checking (TypeScript packages)
 npm run typecheck         # All packages
 npm run typecheck -w @bookscompare/api
-npm run typecheck -w @bookscompare/mobile
 npm run typecheck -w @bookscompare/contracts
 
 # Linting & formatting
@@ -42,9 +43,11 @@ npm run format:check
 
 # Testing
 npm run test             # API tests
-npm run test:mobile      # Mobile Jest tests
+npm run build:mobile     # Build the iOS app for the simulator (xcodebuild)
+npm run test:mobile      # iOS unit tests (xcodebuild test on a simulator)
 npm run test -w @bookscompare/api
-npm run test -w @bookscompare/mobile -- -- HomeScreen.test.tsx SearchResultScreen.test.tsx
+SIMULATOR_NAME="iPhone 18 Pro" npm run test:mobile
+apps/mobile/scripts/xcodebuild.sh test -only-testing:BooksCompareTests/ICloudSyncTests
 
 # Full verify pipeline
 npm run verify           # typecheck + lint + test + test:mobile + check:api
@@ -58,9 +61,8 @@ npm run validate:appstore-images
 npm run check:api        # Dry-run Wrangler deploy
 npm run deploy:api       # Deploy to Cloudflare Workers
 
-# Mobile native
-npm run ios:mobile       # expo run:ios
-npm run android:mobile   # expo run:android
+# Mobile release (normally run by GitHub Actions)
+cd apps/mobile && bundle exec fastlane ios beta   # TestFlight build
 ```
 
 ## Project Map
@@ -69,25 +71,24 @@ Use this map to avoid rediscovering common ownership paths.
 
 ### Mobile app (`apps/mobile`)
 
-- App entry: `expo-router/entry`; root layout (providers, startup gate) in `src/App.tsx`, re-exported by `src/app/_layout.tsx`
-- Routes: `src/app/` — `(home)/` (the `/` tab), `favourites/`, `about/`. Each route file wraps a screen from `src/screens/` with `routeScreen()`
-- Home/search flow: `src/screens/home/`
-- Barcode scanning: `src/screens/home/BarcodeScannerScreen.tsx`
-- Search results and ISBN/title branching: `src/screens/home/SearchResultScreen.tsx`
-- Navigation (NativeTabs in `RootNavigator.tsx`, per-tab `Stack` options, params, `routeScreen`): `src/navigation/`
-- Feature flags: `src/config/featureFlags.ts`
-- API client/hooks: `src/api/`
-- Localization strings: `src/i18n/`
-- Analytics: `src/analytics/`
-- Theme tokens: `src/theme/`
-- Adaptive layout (iPhone Duo fold, side rail, regular width): `src/layout/`
-- Test utilities: `src/test/test-utils.tsx`, window sizes in `src/test/windowSize.ts`
+- Xcode project: `BooksCompare.xcodeproj` uses synchronized folders, so new files under `BooksCompare/` or `BooksCompareTests/` are part of the targets without editing `project.pbxproj`
+- App entry and app-wide state: `BooksCompare/App/` (`BooksCompareApp.swift`, `AppModel.swift`, `Router.swift`, `RootView.swift`, `RouteDestinations.swift`)
+- Home/search flow: `BooksCompare/Features/Home/` (form, two-pane home, results + `SearchResultModel`, scanner, history)
+- Favourites: `BooksCompare/Features/Favourites/`; About, Settings and preference screens: `BooksCompare/Features/About/`
+- In-app web pages (WKWebView and its navigation policy): `BooksCompare/Features/Web/WebPageView.swift`
+- API models (Swift mirror of `packages/contracts`), ISBN helpers, API client, result filtering/sorting: `BooksCompare/Core/`
+- Storage, iCloud sync and AsyncStorage migration: `BooksCompare/Storage/`
+- Analytics (PostHog): `BooksCompare/Analytics/Analytics.swift`
+- Localization: `BooksCompare/Localization/Localizer.swift`, strings in `BooksCompare/Resources/{en,zh-Hant}.lproj/Localizable.strings`
+- Theme (brand colors, spacing): `BooksCompare/Theme/Theme.swift`; shared views: `BooksCompare/Components/`
+- Build configuration: `Config/` (`App.xcconfig`, `Version.xcconfig`, gitignored `Local.xcconfig`, `Info.plist`, entitlements)
+- Unit tests (Swift Testing): `BooksCompareTests/`
 
 Useful focused checks:
 
 ```bash
-npm run typecheck -w @bookscompare/mobile
-npm run test -w @bookscompare/mobile -- -- HomeScreen.test.tsx SearchResultScreen.test.tsx
+npm run build:mobile
+npm run test:mobile
 ```
 
 ### API (`apps/api`)
@@ -124,7 +125,7 @@ npm run typecheck -w @bookscompare/contracts
 - Generator: `scripts/generate-appstore-previews.sh`
 - Raw screenshots input: `assets/screenshot-*.png`
 - Generated output: `appstore-previews/preview-*.png`
-- iPhone Duo: capture raw inputs from an iPhone Duo simulator with `./scripts/capture-duo-screenshot.sh inner|outer N` (clean 9:41 status bar; saves to `assets/iphone-duo-inner|outer/`; rejects a display that is off), then `./scripts/generate-appstore-previews.sh --device duo-inner|duo-outer` (outputs `appstore-previews/iphone-duo-inner|outer/`). Sizes: inner 2853x2007 / 2007x2853, outer 1398x2034 / 2034x1398. The simulator's displays already have these sizes. Opening or closing the device needs the Simulator window; deep links (`bookscompare:///?title=...`, `&pageTitle=...&pageUrl=...`, `bookscompare:///about`) set app state without taps. Fastlane skips screenshots, so upload Duo sets in App Store Connect.
+- iPhone Duo: capture raw inputs from an iPhone Duo simulator with `./scripts/capture-duo-screenshot.sh inner|outer N` (clean 9:41 status bar; saves to `assets/iphone-duo-inner|outer/`; rejects a display that is off), then `./scripts/generate-appstore-previews.sh --device duo-inner|duo-outer` (outputs `appstore-previews/iphone-duo-inner|outer/`). Sizes: inner 2853x2007 / 2007x2853, outer 1398x2034 / 2034x1398. The simulator's displays already have these sizes. Opening or closing the device needs the Simulator window; deep links (`bookscompare:///?title=...`, `&pageTitle=...&pageUrl=...`, `bookscompare:///about`) set app state without taps; in Debug builds `xcrun simctl launch <device> com.andrewmmc.BookPriceApp -openURL '<link>'` skips the system's open-link prompt. Fastlane skips screenshots, so upload Duo sets in App Store Connect.
 - App Store PNGs must be RGB with no alpha channel. The generator intentionally uses `-alpha remove -alpha off -define png:color-type=2`.
 
 Useful checks:
@@ -160,20 +161,18 @@ npm run validate:appstore-images
 
 ### Mobile (`apps/mobile`)
 
-- Framework: **Expo SDK 58** / React Native 0.88 / React 19.3 (New Architecture)
-- Navigation: **Expo Router** with `NativeTabs` (system tab bar: Liquid Glass on iOS 26+, side rail on iPhone Duo) and a native `Stack` per tab. Import navigation APIs and types from `expo-router` (it bundles its own React Navigation); do not add `@react-navigation/*` packages, and do not build JS tab bars or headers. Screens keep `navigation`/`route` props via `routeScreen()`; stack route names match the files in `src/app/` (each tab's first screen is `index`).
-- Data fetching: TanStack React Query
-- UI: React Native Paper + `@expo/vector-icons` + `@expo/react-native-action-sheet`
-- Camera/barcode: `expo-camera`
-- Web views: `react-native-webview`
-- Localization: `expo-localization` (zh-TW / en strings under `src/i18n/`)
-- Analytics: `posthog-react-native`, initialized in `App.tsx` via `src/analytics/`
-- Tests: Jest + jest-expo + `@testing-library/react-native`
-- Env: reads `apps/mobile/.env`; `EXPO_PUBLIC_API_BASE_URL` points at the API (defaults to `http://localhost:8787`)
-- iOS-first; Android scaffolding is present but not the priority
-- iOS 27: `ios/` is generated by prebuild (gitignored). SDK 58 adopts the UIScene life cycle by default; `expo-build-properties` sets a 17.0 deployment target; EAS profiles pin an Xcode 27.1 image in `eas.json`. Do not add `UIRequiresFullScreen`.
-- iPhone Duo / wide windows: `ReservedRegionsProvider` (`react-native-reserved-regions`) wraps the app in `App.tsx`. Screens get horizontal padding from `useReadablePadding()` (safe area + side rail + fold) and lists use `AdaptiveList` (one column, or two columns split at the fold/center) instead of fixed `paddingHorizontal` or raw `FlatList`. Full-bleed native views (web views, camera previews) use `usePaneMargins()` to stay beside an active fold. Jest mocks reserved regions to `[]` and resets the window to a phone size after each test; use `setTestWindowSize`, `setTestFold` (`src/test/reservedRegions.ts`) and the `safeAreaInsets` render option to test wide, folded or rail layouts. Never add a fixed tab bar height: scroll views use `contentInsetAdjustmentBehavior="automatic"` (NativeTabs insets them on iOS and pads Android tab content), and non-scrolling views such as snackbars or web views use `useBottomBarInset()`. Use `renderRouter` from `expo-router/testing-library` (see `src/App.test.tsx`) to test routing.
-- Two-pane home (iPhone Duo open): when `useSplitPaneLayouts()` returns layouts, `HomeScreen` renders the search form and the result for its `index` route params side by side with `SplitPanes` (placeholder until a search), and searches, History and the scanner set those params instead of pushing `SearchResult`. Inside a pane, `useAdaptiveLayout`/`useReadablePadding` are pane-relative; use `useWindowLayout`/`useSplitPaneLayouts` for window-level decisions. While split, the stack header is hidden and each pane shows a `PaneHeader` (history button on the left; the result's `headerRight` actions in `SearchResultPane`). Opening a store from the split result sets flat `pageTitle`/`pageUrl` index params: the result moves to the left pane and the page shows on the right, all in the index screen. `SplitPane` slots keep keys stable so the result moves without remounting (no refetch or scroll reset). Expo Router params must stay flat strings. Do not change `RootNavigator` tab placement for the Duo.
+- Native iOS app: Swift 6 (default MainActor isolation, approachable concurrency), SwiftUI, iOS 17.0+, iPhone only (`TARGETED_DEVICE_FAMILY = 1`), portrait. Do not reintroduce React Native/Expo.
+- Bundle ID `com.andrewmmc.BookPriceApp`, iCloud container `iCloud.com.andrewmmc.BookPriceApp`, URL scheme `bookscompare`. These match the former RN app and must not change.
+- Navigation: system `TabView` (Liquid Glass on iOS 26+, side rail on iPhone Duo) with a `NavigationStack` per tab driven by `Router` paths of `Route` values. Push screens by appending a `Route`; add new destinations in `RouteDestinations.swift`. Do not build custom tab bars or navigation bars.
+- State: `AppModel` (`@Observable`, in the environment) owns preferences, history and favourites. Every mutation saves to `LocalStore` (UserDefaults, JSON string values under the RN AsyncStorage keys) and then syncs through `ICloudSync` (NSUbiquitousKeyValueStore). Keep the JSON shapes and keys compatible with the RN app (`bookscompare:*:v1`, iCloud `{ schemaVersion, updatedAt, value, deleted }` payloads with millisecond timestamps).
+- `LegacyStorageMigration` copies the RN app's AsyncStorage (`Application Support/<bundle id>/RCTAsyncLocalStorage_V1`) into UserDefaults once on first launch.
+- API: `APIClient` (URLSession, 15 s timeout, `Accept-Language` from the app language). Decoded responses must pass `isValid` (same rules as the TypeScript validators in `packages/contracts`); when the contracts change, update `Core/Contracts.swift` and `ContractsTests`.
+- Localization: call `L("<namespace>.<key>")` / `LPlural`, never `NSLocalizedString`, so the in-app language preference applies. Add every key to both `en.lproj` and `zh-Hant.lproj` `Localizable.strings` (a test checks they match). Format arguments are `%@` strings.
+- Theme: brand colors in `Theme`; structural colors use system colors. `WindowAppearance` applies the light/dark preference to all windows.
+- Wide windows (open iPhone Duo, `horizontalSizeClass == .regular`): `HomeTab` shows the form and the result side by side (`SplitHome`), with `PaneHeader` bars instead of the navigation bar; opening a store page moves the result to the leading pane. `Router.setHomeSplit` moves results between the stack and the panes when the window changes.
+- Analytics: `Analytics.track(event, properties)` with the event names used before the rewrite. PostHog is set up only when `BOOKSCOMPARE_POSTHOG_KEY` is set and the user opted in.
+- Build settings: `Config/App.xcconfig` (API URL, PostHog, team) and `Config/Version.xcconfig` (`MARKETING_VERSION`, which must equal `apps/mobile/package.json` `version`). In xcconfig, write `//` as `/$()/`.
+- Tests: Swift Testing in `BooksCompareTests/`, hosted in the app, run with `npm run test:mobile`. Prefer testing logic in `Core/`, `Storage/` and `Router` with `InMemoryKeyValueStore` and `TestClock`.
 
 ### Contracts (`packages/contracts`)
 
@@ -186,7 +185,7 @@ npm run validate:appstore-images
 - All packages use TypeScript; strict mode is expected.
 - Shared types always go in `packages/contracts`, not duplicated across apps.
 - Source IDs must match `BOOK_SOURCES` in the contracts package.
-- `EXPO_PUBLIC_API_BASE_URL` points the mobile app at a local or deployed API.
+- `BOOKSCOMPARE_API_BASE_URL` (xcconfig) points the iOS app at a local or deployed API.
 - Only `GET` is supported by the API; non-GET requests return `METHOD_NOT_ALLOWED`.
 - API changes must remain backward-compatible with previously released mobile versions whenever possible. Do not remove fields, rename fields, or change response shapes/semantics in a way that could break older mobile clients. If a breaking API change is truly needed, warn the user and get explicit confirmation before continuing.
 
@@ -197,7 +196,7 @@ Prefer the narrowest check that meaningfully validates the change:
 - **Docs/content only**: inspect `git diff`; no typecheck unless code changed.
 - **Root scripts/config**: run the affected script/command plus `npm run format:check` when formatting may be affected.
 - **API-only change**: run `npm run typecheck -w @bookscompare/api` and `npm run test -w @bookscompare/api`.
-- **Mobile localized change**: run `npm run typecheck -w @bookscompare/mobile` and the nearest focused Jest test(s).
+- **Mobile change**: run `npm run build:mobile` and `npm run test:mobile` (or `apps/mobile/scripts/xcodebuild.sh test -only-testing:BooksCompareTests/<Suite>`).
 - **Shared contracts/navigation/cross-package change**: run `npm run typecheck` plus relevant API/mobile tests.
 - **Before push**: Lefthook runs Prettier/ESLint on commit and typecheck on push; avoid duplicating the full pipeline unless the change is broad or a focused check failed earlier.
 
@@ -206,7 +205,7 @@ Prefer the narrowest check that meaningfully validates the change:
 | Service                 | Command              | Port | Notes                                                                                  |
 | ----------------------- | -------------------- | ---- | -------------------------------------------------------------------------------------- |
 | API (Cloudflare Worker) | `npm run dev:api`    | 8787 | Stateless; no DB or external secrets needed locally. Wrangler simulates rate-limiting. |
-| Mobile (Expo)           | `npm run dev:mobile` | 8081 | Requires iOS Simulator or physical device; not runnable headlessly in Cloud Agent VMs. |
+| Mobile (iOS)            | `npm run ios:mobile` | —    | Requires macOS with Xcode and an iOS Simulator; not runnable in Linux Cloud Agent VMs. |
 
 ## Git Workflow Defaults
 
@@ -228,8 +227,9 @@ Prefer the narrowest check that meaningfully validates the change:
 ## Known Productivity Gotchas
 
 - `npm install` may exit non-zero on first run because `lefthook install` conflicts with existing hook paths. Use `npm install --ignore-scripts` if a clean install exit code is required, then run build-related postinstall scripts separately if required (for example, `npx esbuild --version` or `npx wrangler --version` to trigger lazy native installs).
-- Mobile simulators/emulators are not available in headless cloud VMs. Mobile Jest tests run headlessly.
-- `apps/mobile/.env` must exist before running mobile commands; copy from `apps/mobile/.env.example` if needed.
+- The iOS app needs macOS + Xcode; it cannot be built or tested in Linux VMs.
+- `simctl openurl` shows a system confirmation prompt; use the Debug `-openURL` launch argument instead when automating.
+- Opening or closing the iPhone Duo simulator needs the Simulator window (no `simctl` command).
 - Editing Traditional Chinese text can fail if a patch relies on brittle exact multi-byte matches. Prefer smaller hunks with nearby ASCII anchors or inspect bytes/line content before retrying.
 - App Store preview PNGs with alpha channels are rejected. Use `npm run validate:appstore-images` after regenerating previews.
 - Node.js >=22 is required (see `.nvmrc`).

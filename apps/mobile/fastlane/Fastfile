@@ -1,4 +1,5 @@
 require 'json'
+require 'shellwords'
 
 default_platform(:ios)
 
@@ -42,7 +43,66 @@ def resolved_build_number(api_key, version)
   latest.to_s
 end
 
+def required_env(name)
+  value = ENV[name]
+  UI.user_error!("Missing required environment variable: #{name}") if value.nil? || value.empty?
+  value
+end
+
 platform :ios do
+  desc 'Build the native app and upload it to TestFlight (the next build number for the package.json version).'
+  lane :beta do |options|
+    version = pkg_version
+    api_key = asc_api_key_from_env
+    team_id = required_env('EXPO_APPLE_TEAM_ID')
+    app_identifier = ENV['APP_IDENTIFIER'] || 'com.andrewmmc.BookPriceApp'
+
+    latest = latest_testflight_build_number(
+      api_key: api_key,
+      version: version,
+      app_identifier: app_identifier,
+      initial_build_number: 0
+    )
+    build_number = (ENV['IOS_BUILD_NUMBER'].to_s.empty? ? latest.to_i + 1 : ENV['IOS_BUILD_NUMBER'].to_i).to_s
+    UI.message("Building #{version} (#{build_number})")
+
+    # Cloud-managed automatic signing through the App Store Connect API key.
+    auth_args = [
+      '-allowProvisioningUpdates',
+      "-authenticationKeyPath #{ENV['EXPO_ASC_API_KEY_PATH'].shellescape}",
+      "-authenticationKeyID #{ENV['EXPO_ASC_KEY_ID'].shellescape}",
+      "-authenticationKeyIssuerID #{ENV['EXPO_ASC_ISSUER_ID'].shellescape}"
+    ].join(' ')
+    build_settings = {
+      'BOOKSCOMPARE_DEVELOPMENT_TEAM' => team_id,
+      'CURRENT_PROJECT_VERSION' => build_number,
+      'BOOKSCOMPARE_API_BASE_URL' => ENV['BOOKSCOMPARE_API_BASE_URL'],
+      'BOOKSCOMPARE_POSTHOG_KEY' => ENV['BOOKSCOMPARE_POSTHOG_KEY'],
+      'BOOKSCOMPARE_POSTHOG_HOST' => ENV['BOOKSCOMPARE_POSTHOG_HOST']
+    }.reject { |_, value| value.nil? || value.empty? }
+      .map { |key, value| "#{key}=#{value.shellescape}" }
+      .join(' ')
+
+    build_app(
+      project: File.expand_path('../BooksCompare.xcodeproj', __dir__),
+      scheme: 'BooksCompare',
+      configuration: 'Release',
+      export_method: 'app-store',
+      export_team_id: team_id,
+      output_directory: File.expand_path('../build', __dir__),
+      clean: true,
+      xcargs: "#{auth_args} #{build_settings}",
+      export_xcargs: auth_args
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: app_identifier,
+      changelog: ENV['WHAT_TO_TEST'].to_s.empty? ? nil : ENV['WHAT_TO_TEST'],
+      skip_waiting_for_build_processing: true
+    )
+  end
+
   desc 'Push App Store version + localized release notes (no review submission).'
   lane :release_appstore do |options|
     version = options[:version] || pkg_version

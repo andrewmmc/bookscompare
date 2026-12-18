@@ -1,0 +1,14 @@
+#include "Version.xcconfig"
+
+// `//` starts a comment in xcconfig files, so URLs use `/$()/` to keep both slashes.
+BOOKSCOMPARE_API_BASE_URL = https:/$()/bookscompare-api.mmc.dev
+
+// PostHog analytics stay off unless a key is set (Local.xcconfig or CI).
+BOOKSCOMPARE_POSTHOG_KEY =
+BOOKSCOMPARE_POSTHOG_HOST =
+
+// Team used for automatic signing. Set it in Local.xcconfig or pass it to xcodebuild.
+BOOKSCOMPARE_DEVELOPMENT_TEAM =
+
+// Optional, gitignored overrides. Copy Local.xcconfig.example to Local.xcconfig.
+#include? "Local.xcconfig"

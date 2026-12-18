@@ -1,15 +1,15 @@
 pre-commit:
   parallel: true
   commands:
-    mobile-typecheck:
-      glob: 'apps/mobile/**/*.{ts,tsx}'
-      run: npm run typecheck -w @bookscompare/mobile
     prettier:
       glob: '*.{js,ts,jsx,tsx,json,md,yml,yaml}'
       run: npx prettier --write {staged_files} && git add {staged_files}
     eslint:
       glob: '*.{js,ts,jsx,tsx}'
       run: npx eslint --no-warn-ignored --fix {staged_files} && git add {staged_files}
+    mobile-version:
+      glob: 'apps/mobile/{package.json,Config/Version.xcconfig}'
+      run: ./apps/mobile/scripts/xcodebuild.sh check-version
 
 pre-push:
   parallel: true
