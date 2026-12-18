@@ -149,6 +149,7 @@
 "settings.about.items.privacy" = "Terms & Privacy Policy";
 "settings.about.items.feedback" = "Send feedback";
 "settings.about.items.copyright" = "© 2026 Andrew Mok";
+"common.retryAction" = "Retry";
 "common.undoAction" = "Undo";
 "home.scanner.unavailableTitle" = "Camera unavailable";
 "home.scanner.unavailableDescription" = "This device's camera can't be used to scan barcodes right now.";

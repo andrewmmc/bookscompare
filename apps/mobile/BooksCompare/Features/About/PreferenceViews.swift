@@ -16,7 +16,7 @@ struct SelectionPreferenceView<Value: Hashable>: View {
                         if option.value != selection { onSelect(option.value) }
                     } label: {
                         HStack {
-                            Text(option.label).foregroundStyle(.primary)
+                            Text(option.label).foregroundStyle(Color.primary)
                             Spacer()
                             if option.value == selection {
                                 Image(systemName: "checkmark")

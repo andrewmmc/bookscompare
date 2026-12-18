@@ -9,7 +9,6 @@ struct FavouritesTab: View {
             FavouritesView()
                 .routeDestinations { router.favouritesPath.append($0) }
         }
-        .tint(nil)
     }
 }
 
@@ -44,7 +43,7 @@ struct FavouritesView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -91,7 +90,7 @@ struct FavouritesView: View {
             )
             Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Color(.tertiaryLabel))
         }
         .contentShape(Rectangle())
     }

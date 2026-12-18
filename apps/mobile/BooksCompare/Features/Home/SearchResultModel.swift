@@ -8,6 +8,7 @@ final class SearchResultModel {
     private(set) var data: SearchResultData?
     private(set) var error: (any Error)?
     private(set) var isLoading = false
+    private(set) var isRefreshing = false
 
     @ObservationIgnored private var trackedState: String?
     @ObservationIgnored private var recordedTitleHistory = false
@@ -38,9 +39,8 @@ final class SearchResultModel {
 
     /// Pull to refresh / retry.
     func refresh(app: AppModel) async {
-        if error != nil, data == nil {
-            isLoading = true
-        }
+        isRefreshing = true
+        defer { isRefreshing = false }
         await load(app: app)
     }
 

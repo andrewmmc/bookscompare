@@ -10,7 +10,7 @@ struct PriceTag: View {
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(currency)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
                 Text(Formatters.number(price))
                     .font(.title3.weight(.bold))
                     .foregroundStyle(Theme.accent)

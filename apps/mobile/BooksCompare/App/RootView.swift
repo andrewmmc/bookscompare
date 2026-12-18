@@ -11,12 +11,15 @@ struct RootView: View {
         @Bindable var app = app
         TabView(selection: $router.selectedTab) {
             HomeTab()
+                .tint(Theme.systemTint)
                 .tabItem { Label(L("navigation.tabs.home"), systemImage: "magnifyingglass") }
                 .tag(AppTab.search)
             FavouritesTab()
+                .tint(Theme.systemTint)
                 .tabItem { Label(L("navigation.tabs.favourites"), systemImage: "heart") }
                 .tag(AppTab.favourites)
             AboutTab()
+                .tint(Theme.systemTint)
                 .tabItem { Label(L("navigation.tabs.about"), systemImage: "info.circle") }
                 .tag(AppTab.about)
         }

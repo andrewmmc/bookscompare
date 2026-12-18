@@ -9,7 +9,6 @@ struct AboutTab: View {
             AboutView()
                 .routeDestinations { router.aboutPath.append($0) }
         }
-        .tint(nil)
     }
 }
 
@@ -45,7 +44,7 @@ struct AboutView: View {
                         .padding(.top, Spacing.sm)
                     Text(L("settings.about.version", AppConfiguration.appVersion, AppConfiguration.buildNumber.isEmpty ? "" : " (\(AppConfiguration.buildNumber))"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
@@ -78,7 +77,7 @@ struct AboutView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.primary)
         .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -101,9 +100,9 @@ struct NavigationRowLabel<Content: View>: View {
             content
             Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Color(.tertiaryLabel))
         }
         .contentShape(Rectangle())
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.primary)
     }
 }

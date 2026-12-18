@@ -31,7 +31,7 @@ struct HistoryView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -110,7 +110,7 @@ private struct HistoryRow: View {
             }
             Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Color(.tertiaryLabel))
         }
         .contentShape(Rectangle())
     }

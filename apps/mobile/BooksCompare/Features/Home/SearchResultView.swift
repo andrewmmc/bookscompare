@@ -59,7 +59,10 @@ struct SearchResultView: View {
                 title: L("search.searchResult.networkErrorTitle"),
                 description: L("search.searchResult.networkErrorDescription"),
                 actionLabel: L("search.searchResult.retryAction"),
-                action: retry
+                actionSystemImage: "arrow.clockwise",
+                isActionInProgress: model.isRefreshing,
+                action: retry,
+                onRefresh: refresh
             )
         } else if let data = model.data, offers.isEmpty {
             emptyState(for: data)
@@ -80,7 +83,7 @@ struct SearchResultView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .refreshable { await model.refresh(app: app) }
+            .refreshable { await refresh() }
             .overlay {
                 if model.isLoading, model.data == nil {
                     LoadingOverlay(label: L("search.searchResult.loadingLabel"))
@@ -95,7 +98,8 @@ struct SearchResultView: View {
             EmptyStateView(
                 systemImage: "line.3.horizontal.decrease.circle",
                 title: L("search.searchResult.filteredEmptyTitle"),
-                description: L("search.searchResult.filteredEmptyDescription")
+                description: L("search.searchResult.filteredEmptyDescription"),
+                onRefresh: refresh
             )
         } else if SearchResultLogic.allSourcesErrored(data.sources) {
             EmptyStateView(
@@ -103,7 +107,10 @@ struct SearchResultView: View {
                 title: L("search.searchResult.allErroredTitle"),
                 description: L("search.searchResult.allErroredDescription"),
                 actionLabel: L("search.searchResult.retryAction"),
-                action: retry
+                actionSystemImage: "arrow.clockwise",
+                isActionInProgress: model.isRefreshing,
+                action: retry,
+                onRefresh: refresh
             )
         } else if !data.liveScraping {
             EmptyStateView(
@@ -111,7 +118,10 @@ struct SearchResultView: View {
                 title: L("search.searchResult.notLiveTitle"),
                 description: L("search.searchResult.notLiveDescription"),
                 actionLabel: L("search.searchResult.retryAction"),
-                action: retry
+                actionSystemImage: "arrow.clockwise",
+                isActionInProgress: model.isRefreshing,
+                action: retry,
+                onRefresh: refresh
             )
         } else {
             EmptyStateView(
@@ -121,7 +131,10 @@ struct SearchResultView: View {
                     ? L("search.searchResult.notFoundTitleDescription")
                     : L("search.searchResult.notFoundIsbnDescription"),
                 actionLabel: L("search.searchResult.retryAction"),
-                action: retry
+                actionSystemImage: "arrow.clockwise",
+                isActionInProgress: model.isRefreshing,
+                action: retry,
+                onRefresh: refresh
             )
         }
     }
@@ -132,7 +145,11 @@ struct SearchResultView: View {
     }
 
     private func retry() {
-        Task { await model.refresh(app: app) }
+        Task { await refresh() }
+    }
+
+    private func refresh() async {
+        await model.refresh(app: app)
     }
 
     private func open(_ offer: BookOffer) {
@@ -247,7 +264,7 @@ private struct OfferRow: View {
                             if offer.isEbook {
                                 Text(L("search.searchResult.ebookBadge"))
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.secondary)
                                     .padding(.horizontal, Spacing.xs)
                                     .padding(.vertical, 2)
                                     .background(Theme.highlightSoft, in: Capsule())
@@ -256,19 +273,19 @@ private struct OfferRow: View {
                     }
                     Text("\(offer.sourceName): \(offer.title)")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if !offer.authors.isEmpty {
                         Text(offer.authors.joined(separator: L("common.list.separator")))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.secondary)
                             .lineLimit(1)
                     }
                     if !offer.publisher.isEmpty {
                         Text(offer.publisher)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.secondary)
                             .lineLimit(1)
                     }
                 }

@@ -44,12 +44,14 @@ struct BarcodeScannerView: View {
                 systemImage: "camera",
                 title: L("home.scanner.permissionRequiredTitle"),
                 description: L("home.scanner.permissionRequiredDescription"),
-                actionLabel: L("home.scanner.permissionSettingsAction")
-            ) {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    openURL(url)
+                actionLabel: L("home.scanner.permissionSettingsAction"),
+                actionSystemImage: "gearshape",
+                action: {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
                 }
-            }
+            )
             .background(Color(.systemGroupedBackground))
         }
     }

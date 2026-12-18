@@ -105,7 +105,7 @@ struct SearchFormView: View {
                     text.wrappedValue = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Color(.tertiaryLabel))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("home.home.clearAction"))

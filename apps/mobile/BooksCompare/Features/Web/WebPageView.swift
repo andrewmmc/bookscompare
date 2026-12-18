@@ -47,6 +47,7 @@ struct WebPageContent: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var colorScheme
     @State private var loadState: WebLoadState = .loading
+    @State private var reloadCount = 0
 
     var body: some View {
         switch loadState {
@@ -55,17 +56,25 @@ struct WebPageContent: View {
                 systemImage: "doc.text",
                 title: L("common.webview.notFoundTitle"),
                 description: L("common.webview.notFoundDescription"),
-                actionLabel: L("common.webview.notFoundAction")
-            ) { app.openExternally(url) }
+                actionLabel: L("common.webview.notFoundAction"),
+                actionSystemImage: "safari",
+                action: { app.openExternally(url) }
+            )
         case .error:
             EmptyStateView(
                 systemImage: "icloud.slash",
                 title: L("common.webview.errorTitle"),
                 description: L("common.webview.errorDescription"),
-                actionLabel: L("common.webview.errorAction")
-            ) { app.openExternally(url) }
+                actionLabel: L("common.retryAction"),
+                actionSystemImage: "arrow.clockwise",
+                action: reload,
+                secondaryActionLabel: L("common.webview.errorAction"),
+                secondaryAction: { app.openExternally(url) },
+                onRefresh: { reload() }
+            )
         case .loading, .ready:
             WebView(url: url, colorScheme: colorScheme, loadState: $loadState) { app.openExternally($0) }
+                .id(reloadCount)
                 .overlay {
                     if loadState == .loading {
                         LoadingOverlay(label: L("common.webview.loadingLabel"))
@@ -77,6 +86,13 @@ struct WebPageContent: View {
                     }
                 }
         }
+    }
+}
+
+extension WebPageContent {
+    fileprivate func reload() {
+        reloadCount += 1
+        loadState = WebNavigationPolicy.secureOrigin(of: url) == nil ? .error : .loading
     }
 }
 

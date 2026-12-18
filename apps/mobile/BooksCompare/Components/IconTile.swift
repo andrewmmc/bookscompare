@@ -31,7 +31,7 @@ struct SettingsRowLabel: View {
             Spacer(minLength: Spacing.sm)
             if let value {
                 Text(value)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
                     .lineLimit(1)
             }
         }

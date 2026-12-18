@@ -149,6 +149,7 @@
 "settings.about.items.privacy" = "使用條款及私隱政策";
 "settings.about.items.feedback" = "提交意見";
 "settings.about.items.copyright" = "© 2026 Andrew Mok";
+"common.retryAction" = "重新載入";
 "common.undoAction" = "還原";
 "home.scanner.unavailableTitle" = "無法使用相機";
 "home.scanner.unavailableDescription" = "目前無法使用此裝置的相機掃描條碼。";
