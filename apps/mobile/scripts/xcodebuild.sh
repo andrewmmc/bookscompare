@@ -73,7 +73,14 @@ case "$ACTION" in
     device="$(simulator_id)"
     xcodebuild_cmd -destination "platform=iOS Simulator,id=$device" build "$@"
     xcrun simctl boot "$device" 2>/dev/null || true
-    open -a Simulator
+    # Show the simulator: Simulator.app, or DeviceHub in Xcode versions that replaced it.
+    developer_dir="$(xcode-select -p)"
+    for app in "$developer_dir/Applications/Simulator.app" "$developer_dir/../Applications/DeviceHub.app"; do
+      if [[ -d "$app" ]]; then
+        open "$app"
+        break
+      fi
+    done
     xcrun simctl install "$device" "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/BooksCompare.app"
     xcrun simctl launch "$device" "$BUNDLE_ID"
     ;;
