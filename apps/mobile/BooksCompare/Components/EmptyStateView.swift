@@ -37,7 +37,7 @@ struct EmptyStateView: View {
             .padding(.horizontal, Spacing.lg)
             .padding(.vertical, Spacing.xxl)
             .frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical, alignment: .center) { length, _ in length }
+            .containerRelativeFrame(.vertical, alignment: .center)
         }
         .scrollBounceBehavior(.basedOnSize)
     }

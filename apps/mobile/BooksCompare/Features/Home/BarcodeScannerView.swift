@@ -101,19 +101,22 @@ struct BarcodeScannerView: View {
 
 private struct ScanFrame: View {
     var body: some View {
-        Canvas { context, size in
-            let corner: CGFloat = 28
-            let radius: CGFloat = 8
-            var path = Path()
-            for (x, y, dx, dy) in [(0.0, 0.0, 1.0, 1.0), (size.width, 0, -1, 1), (0, size.height, 1, -1), (size.width, size.height, -1, -1)] {
-                path.move(to: CGPoint(x: x, y: y + dy * corner))
-                path.addLine(to: CGPoint(x: x, y: y + dy * radius))
-                path.addQuadCurve(to: CGPoint(x: x + dx * radius, y: y), control: CGPoint(x: x, y: y))
-                path.addLine(to: CGPoint(x: x + dx * corner, y: y))
-            }
-            context.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        Canvas(renderer: Self.draw)
+            .accessibilityHidden(true)
+    }
+
+    /// Nonisolated: SwiftUI may render on its async render thread.
+    nonisolated private static func draw(in context: inout GraphicsContext, size: CGSize) {
+        let corner: CGFloat = 28
+        let radius: CGFloat = 8
+        var path = Path()
+        for (x, y, dx, dy) in [(0.0, 0.0, 1.0, 1.0), (size.width, 0, -1, 1), (0, size.height, 1, -1), (size.width, size.height, -1, -1)] {
+            path.move(to: CGPoint(x: x, y: y + dy * corner))
+            path.addLine(to: CGPoint(x: x, y: y + dy * radius))
+            path.addQuadCurve(to: CGPoint(x: x + dx * radius, y: y), control: CGPoint(x: x, y: y))
+            path.addLine(to: CGPoint(x: x + dx * corner, y: y))
         }
-        .accessibilityHidden(true)
+        context.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: 4, lineCap: .round))
     }
 }
 
@@ -137,13 +140,13 @@ nonisolated private final class CaptureSession: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.andrewmmc.BookPriceApp.capture")
 
     func start() {
-        queue.async { [session] in
+        queue.async { [self] in
             if !session.isRunning { session.startRunning() }
         }
     }
 
     func stop() {
-        queue.async { [session] in
+        queue.async { [self] in
             if session.isRunning { session.stopRunning() }
         }
     }

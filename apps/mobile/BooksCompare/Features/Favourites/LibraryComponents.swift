@@ -45,13 +45,13 @@ struct LibraryToolbar: ToolbarContent {
     var sortDirection: SortDirection
     var clearDisabled: Bool
     @Binding var confirmingClear: Bool
-    var onSortChange: (SortDirection) -> Void
+    var onSortChange: @MainActor (SortDirection) -> Void
     var onClearTapped: () -> Void
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Menu {
-                Picker(strings("sortAction"), selection: Binding(get: { sortDirection }, set: onSortChange)) {
+                Picker(strings("sortAction"), selection: Binding(get: { sortDirection }, set: { onSortChange($0) })) {
                     Text(strings("newestFirstAction")).tag(SortDirection.desc)
                     Text(strings("oldestFirstAction")).tag(SortDirection.asc)
                 }
