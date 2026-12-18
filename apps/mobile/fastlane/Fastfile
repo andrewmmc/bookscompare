@@ -91,8 +91,8 @@ platform :ios do
       export_team_id: team_id,
       output_directory: File.expand_path('../build', __dir__),
       clean: true,
-      xcargs: "#{auth_args} #{build_settings}",
-      export_xcargs: auth_args
+      # gym passes xcargs to both the archive and the export step.
+      xcargs: "#{auth_args} #{build_settings}"
     )
 
     upload_to_testflight(
