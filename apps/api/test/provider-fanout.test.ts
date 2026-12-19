@@ -77,3 +77,31 @@ test('runProviderSearch adds an empty-result message for ready providers', async
     )
   );
 });
+
+test('runProviderSearch drops offers that break the API contract', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  stubProviderSearch(t, 'searchByIsbn', (provider) => async () => [
+    createTestOffer(provider, { sourceProductId: `${provider.id}-valid` }),
+    createTestOffer(provider, {
+      sourceProductId: `${provider.id}-bad-date`,
+      publicationDate: '2024-00-00',
+    }),
+    createTestOffer(provider, {
+      sourceProductId: `${provider.id}-insecure`,
+      url: 'http://example.com/book',
+    }),
+  ]);
+
+  const result = await runProviderSearch({
+    method: 'searchByIsbn',
+    value: '9786267569337',
+    failureMessage: 'failed',
+    emptyMessage: (name) => `No ${name} results.`,
+  });
+
+  assert.deepEqual(
+    result.offers.map((offer) => offer.sourceProductId),
+    getBookProviders().map((provider) => `${provider.id}-valid`)
+  );
+  assert.ok(result.sources.every((source) => source.status === 'ready'));
+});

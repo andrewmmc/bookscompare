@@ -216,7 +216,7 @@ function isBookSourceId(value: unknown): value is BookSourceId {
   return BOOK_SOURCES.some((source) => source.id === value);
 }
 
-function isBookOffer(value: unknown): value is BookOffer {
+export function isBookOffer(value: unknown): value is BookOffer {
   if (!isRecord(value)) {
     return false;
   }

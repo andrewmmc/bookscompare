@@ -1,4 +1,6 @@
-import { logProviderResult } from '../lib/logger';
+import { isBookOffer } from '@bookscompare/contracts';
+
+import { logParseFailure, logProviderResult } from '../lib/logger';
 import { createDisabledSourceState } from '../lib/responses';
 import { providers } from '../providers/registry';
 
@@ -23,6 +25,22 @@ export interface ProviderFanoutResult {
 
 function isBookProvider(provider: (typeof providers)[number]): provider is BookProvider {
   return 'searchByIsbn' in provider && 'searchByTitle' in provider;
+}
+
+// The app rejects a whole response when one offer breaks the contract, so drop such offers here.
+function keepValidOffers(providerId: BookProvider['id'], offers: BookOffer[]): BookOffer[] {
+  return offers.filter((offer) => {
+    if (isBookOffer(offer as unknown)) {
+      return true;
+    }
+
+    logParseFailure({
+      providerId,
+      reason: `Dropped offer ${offer.sourceProductId} that does not match the API contract.`,
+      ...(offer.url ? { url: offer.url } : {}),
+    });
+    return false;
+  });
 }
 
 export async function runProviderSearch({
@@ -53,9 +71,12 @@ export async function runProviderSearch({
       const startedAt = Date.now();
 
       try {
-        const providerOffers = await provider[method](value, {
-          timeoutMs: provider.timeoutMs,
-        });
+        const providerOffers = keepValidOffers(
+          provider.id,
+          await provider[method](value, {
+            timeoutMs: provider.timeoutMs,
+          })
+        );
         const durationMs = Date.now() - startedAt;
 
         logProviderResult({
