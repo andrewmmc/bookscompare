@@ -31,14 +31,11 @@ struct ContractsTests {
         #expect(response.book?.offers.first?.sourceId == .kingstone)
     }
 
-    @Test func rejectsSemanticallyInvalidFields() throws {
+    @Test func rejectsSemanticallyInvalidResponseFields() throws {
         let replacements = [
             ("\"2026-08-12T00:00:00.000Z\"", "\"not-a-date\""),
             ("\"2024-02-29\"", "\"2023-02-29\""),
-            ("\"https://www.kingstone.com.tw/k1\"", "\"http://www.kingstone.com.tw/k1\""),
-            ("\"TWD\"", "\"USD\""),
-            ("\"price\": 280", "\"price\": -1"),
-            ("\"isbn\": \"9781402894626\",\n      \"title\"", "\"isbn\": \"9781402894627\",\n      \"title\""),
+            ("\"isbn\": \"9781402894626\", \"title\"", "\"isbn\": \"9781402894627\", \"title\""),
         ]
         for (original, replacement) in replacements {
             let json = validDetail.replacingOccurrences(of: original, with: replacement)
@@ -48,9 +45,32 @@ struct ContractsTests {
         }
     }
 
-    @Test func rejectsUnknownSources() {
-        let json = validDetail.replacingOccurrences(of: "\"sourceId\": \"kingstone\"", with: "\"sourceId\": \"amazon\"")
-        #expect((try? decodeDetail(json)) == nil)
+    @Test func dropsOffersThatBreakTheContract() throws {
+        let replacements = [
+            ("\"https://www.kingstone.com.tw/k1\"", "\"http://www.kingstone.com.tw/k1\""),
+            ("\"TWD\"", "\"USD\""),
+            ("\"price\": 280", "\"price\": -1"),
+            ("\"price\": 280", "\"price\": \"280\""),
+            ("\"sourceId\": \"kingstone\"", "\"sourceId\": \"amazon\""),
+            ("\"isbn\": \"9781402894626\",\n      \"title\"", "\"isbn\": \"9781402894627\",\n      \"title\""),
+        ]
+        for (original, replacement) in replacements {
+            let json = validDetail.replacingOccurrences(of: original, with: replacement)
+            #expect(json != validDetail, "replacement \(replacement) did not apply")
+            let response = try decodeDetail(json)
+            #expect(response.isValid, "expected \(replacement) to keep the response")
+            #expect(response.book?.offers.isEmpty == true, "expected \(replacement) to drop the offer")
+        }
+    }
+
+    @Test func ignoresSourcesThisVersionDoesNotKnow() throws {
+        let json = validDetail.replacingOccurrences(
+            of: "\"sources\": [",
+            with: "\"sources\": [{ \"id\": \"amazon\", \"name\": \"Amazon\", \"status\": \"ready\" }, "
+        )
+        let response = try decodeDetail(json)
+        #expect(response.isValid)
+        #expect(response.sources.map(\.id) == [.kingstone])
     }
 
     @Test func decodesTitleSearchResponses() throws {
@@ -60,6 +80,11 @@ struct ContractsTests {
         """
         let response = try JSONDecoder().decode(SearchResponse.self, from: Data(json.utf8))
         #expect(response.isValid)
+        let withInvalidBook = json.replacingOccurrences(
+            of: "\"books\": []",
+            with: #""books": [{ "id": "x", "isbn": "123", "title": "T", "authors": [], "imageUrl": "", "summary": "", "offers": [] }]"#
+        )
+        #expect(try JSONDecoder().decode(SearchResponse.self, from: Data(withInvalidBook.utf8)).books.isEmpty)
         #expect((try? JSONDecoder().decode(SearchResponse.self, from: Data(#"{"query":{"title":"Book"},"books":"x"}"#.utf8))) == nil)
     }
 }

@@ -1,7 +1,9 @@
 import Foundation
 
 // Swift mirror of the public API types in `packages/contracts/src/index.ts`. Decoding plus
-// `isValid` applies the same checks as `isSearchResponse` / `isBookDetailResponse`.
+// `isValid` applies the same checks as `isSearchResponse` / `isBookDetailResponse`, except that
+// offers, books and sources this version can't use (such as a store added later, or an offer
+// that breaks the contract) are dropped instead of rejecting the whole response.
 
 nonisolated enum BookSourceID: String, Codable, CaseIterable, Hashable, Sendable {
     case booksComTw = "books-com-tw"
@@ -65,6 +67,21 @@ nonisolated struct BookDetail: Codable, Hashable, Sendable {
     var offers: [BookOffer]
 }
 
+nonisolated extension BookDetail {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        isbn = try container.decodeIfPresent(String.self, forKey: .isbn)
+        title = try container.decode(String.self, forKey: .title)
+        authors = try container.decode([String].self, forKey: .authors)
+        publisher = try container.decodeIfPresent(String.self, forKey: .publisher)
+        publicationDate = try container.decodeIfPresent(String.self, forKey: .publicationDate)
+        imageUrl = try container.decode(String.self, forKey: .imageUrl)
+        summary = try container.decode(String.self, forKey: .summary)
+        offers = try container.decodeLossyArray(BookOffer.self, forKey: .offers).filter(\.isValid)
+    }
+}
+
 nonisolated struct ResponseMeta: Codable, Hashable, Sendable {
     var liveScraping: Bool
     var requestedAt: String
@@ -82,6 +99,16 @@ nonisolated struct SearchResponse: Codable, Hashable, Sendable {
     var meta: ResponseMeta
 }
 
+nonisolated extension SearchResponse {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        query = try container.decode(Query.self, forKey: .query)
+        books = try container.decodeLossyArray(BookDetail.self, forKey: .books).filter(\.isValid)
+        sources = try container.decodeLossyArray(SourceState.self, forKey: .sources)
+        meta = try container.decode(ResponseMeta.self, forKey: .meta)
+    }
+}
+
 nonisolated struct BookDetailResponse: Codable, Hashable, Sendable {
     /// Either `{ isbn }` or `{ title, author? }`.
     struct Query: Codable, Hashable, Sendable {
@@ -96,6 +123,16 @@ nonisolated struct BookDetailResponse: Codable, Hashable, Sendable {
     var meta: ResponseMeta
 }
 
+nonisolated extension BookDetailResponse {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        query = try container.decode(Query.self, forKey: .query)
+        book = try container.decodeIfPresent(BookDetail.self, forKey: .book)
+        sources = try container.decodeLossyArray(SourceState.self, forKey: .sources)
+        meta = try container.decode(ResponseMeta.self, forKey: .meta)
+    }
+}
+
 nonisolated struct APIErrorResponse: Codable, Sendable {
     struct Body: Codable, Sendable {
         var code: String
@@ -103,6 +140,21 @@ nonisolated struct APIErrorResponse: Codable, Sendable {
     }
 
     var error: Body
+}
+
+/// Decodes each element on its own so that one element this version can't decode is skipped.
+nonisolated private struct LossyElement<Element: Decodable>: Decodable {
+    var value: Element?
+
+    init(from decoder: any Decoder) throws {
+        value = try? Element(from: decoder)
+    }
+}
+
+nonisolated extension KeyedDecodingContainer {
+    func decodeLossyArray<Element: Decodable>(_ type: Element.Type, forKey key: Key) throws -> [Element] {
+        try decode([LossyElement<Element>].self, forKey: key).compactMap(\.value)
+    }
 }
 
 /// A decoded response that can check the semantic rules the TypeScript validators enforce.
