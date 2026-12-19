@@ -12,6 +12,20 @@ struct WebPage: Hashable {
     var title: String
     var url: String
     var showsShare: Bool
+
+    /// The supported bookstores' sites, including subdomains such as `search.books.com.tw`.
+    static let bookstoreDomains = ["books.com.tw", "kingstone.com.tw", "cite.com.tw", "eslite.com"]
+
+    /// Whether the URL is an https page on a bookstore site. Deep links may open only these pages
+    /// in the app, so a link from elsewhere can't show another site under a store's title.
+    static func isBookstoreURL(_ urlString: String) -> Bool {
+        guard let components = URLComponents(string: urlString), components.scheme?.lowercased() == "https",
+              let host = components.host?.lowercased()
+        else {
+            return false
+        }
+        return bookstoreDomains.contains { host == $0 || host.hasSuffix(".\($0)") }
+    }
 }
 
 enum Route: Hashable {
@@ -106,7 +120,7 @@ final class Router {
         }
     }
 
-    /// `bookscompare:///?isbn=…`, `?title=…` (optionally with `pageTitle` and `pageUrl`),
+    /// `bookscompare:///?isbn=…`, `?title=…` (optionally with `pageTitle` and a bookstore `pageUrl`),
     /// `bookscompare:///history`, `bookscompare:///favourites` and `bookscompare:///about`.
     func handle(_ url: URL) {
         guard url.scheme?.lowercased() == "bookscompare" else {
@@ -146,7 +160,9 @@ final class Router {
                 splitPage = nil
                 return
             }
-            let page = item("pageUrl").map { WebPage(title: item("pageTitle") ?? "", url: $0, showsShare: true) }
+            let page = item("pageUrl")
+                .flatMap { WebPage.isBookstoreURL($0) ? $0 : nil }
+                .map { WebPage(title: item("pageTitle") ?? "", url: $0, showsShare: true) }
             showResult(query, page: page)
         }
     }

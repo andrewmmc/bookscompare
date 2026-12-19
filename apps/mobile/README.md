@@ -74,7 +74,9 @@ To use the local API (`npm run dev:api`), set `BOOKSCOMPARE_API_BASE_URL = http:
 ## Deep links
 
 `bookscompare:///?isbn=…`, `bookscompare:///?title=…` (optionally with `&pageTitle=…&pageUrl=…`),
-`bookscompare:///favourites` and `bookscompare:///about`.
+`bookscompare:///history`, `bookscompare:///favourites` and `bookscompare:///about`. `pageUrl` must be an
+https page on a bookstore site (books.com.tw, kingstone.com.tw, cite.com.tw or eslite.com, including
+subdomains); other URLs are ignored.
 
 In Debug builds, a launch argument opens a link without the system confirmation, which helps with
 screenshots:

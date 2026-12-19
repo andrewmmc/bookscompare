@@ -167,8 +167,13 @@ struct RouterTests {
         router.handle(URL(string: "bookscompare:///?isbn=978-986-175-526-7")!)
         #expect(router.homePath == [.searchResult(.isbn("9789861755267"))])
 
-        router.handle(URL(string: "bookscompare:///?title=Swift&pageTitle=Store&pageUrl=https://example.com/b")!)
-        #expect(router.homePath == [.searchResult(.title("Swift")), .webPage(WebPage(title: "Store", url: "https://example.com/b", showsShare: true))])
+        router.handle(URL(string: "bookscompare:///?title=Swift&pageTitle=Store&pageUrl=https://www.books.com.tw/products/b")!)
+        #expect(router.homePath == [.searchResult(.title("Swift")), .webPage(WebPage(title: "Store", url: "https://www.books.com.tw/products/b", showsShare: true))])
+
+        for pageUrl in ["https://example.com/b", "https://books.com.tw.example.com/b", "http://www.eslite.com/b"] {
+            router.handle(URL(string: "bookscompare:///?title=Swift&pageTitle=Store&pageUrl=\(pageUrl)")!)
+            #expect(router.homePath == [.searchResult(.title("Swift"))], "expected \(pageUrl) to be ignored")
+        }
 
         router.handle(URL(string: "bookscompare:///history")!)
         #expect(router.selectedTab == .search)
