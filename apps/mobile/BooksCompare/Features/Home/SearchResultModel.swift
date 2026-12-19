@@ -44,17 +44,12 @@ final class SearchResultModel {
         await load(app: app)
     }
 
-    func offers(preferences: Preferences, sortMode: ResultSortMode) -> [BookOffer] {
-        let filtered = SearchResultLogic.filter(
-            data?.offers ?? [],
-            preferredSources: preferences.preferredSources,
-            preferredBookTypes: preferences.preferredBookTypes
-        )
-        return SearchResultLogic.sort(filtered, mode: sortMode, preferredSources: preferences.preferredSources)
+    func offerGroups(preferences: Preferences, sortMode: ResultSortMode) -> [OfferGroup] {
+        SearchResultLogic.groups(data?.offerGroups ?? [], preferences: preferences, mode: sortMode)
     }
 
     private func resultCount(app: AppModel) -> Int {
-        offers(preferences: app.preferences, sortMode: .price).count
+        offerGroups(preferences: app.preferences, sortMode: .price).reduce(0) { $0 + $1.offers.count }
     }
 
     private func recordTitleHistory(app: AppModel) {

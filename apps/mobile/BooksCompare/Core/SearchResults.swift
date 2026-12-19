@@ -20,6 +20,14 @@ nonisolated enum SearchQuery: Hashable, Sendable {
     }
 }
 
+/// The offers for one book: the whole ISBN result, or one book of a title search.
+nonisolated struct OfferGroup: Hashable, Sendable {
+    var id: String
+    /// The book title, shown above the offers of a title search.
+    var title: String?
+    var offers: [BookOffer]
+}
+
 nonisolated enum SearchResultData: Hashable, Sendable {
     case detail(BookDetailResponse)
     case search(SearchResponse)
@@ -28,6 +36,18 @@ nonisolated enum SearchResultData: Hashable, Sendable {
         switch self {
         case .detail(let response): response.book?.offers ?? []
         case .search(let response): response.books.flatMap(\.offers)
+        }
+    }
+
+    /// Title search results stay grouped by book, in the API's relevance order.
+    var offerGroups: [OfferGroup] {
+        switch self {
+        case .detail(let response):
+            [OfferGroup(id: response.book?.id ?? "", offers: response.book?.offers ?? [])]
+        case .search(let response):
+            response.books.enumerated().map { index, book in
+                OfferGroup(id: "\(index):\(book.id)", title: book.title, offers: book.offers)
+            }
         }
     }
 
@@ -102,6 +122,21 @@ nonisolated enum SearchResultLogic {
             if lhs.element.price != rhs.element.price { return lhs.element.price < rhs.element.price }
             return lhs.offset < rhs.offset
         }.map(\.element)
+    }
+
+    /// Filters and sorts the offers of each group, dropping groups left without offers.
+    static func groups(_ groups: [OfferGroup], preferences: Preferences, mode: ResultSortMode) -> [OfferGroup] {
+        groups.compactMap { group in
+            let filtered = filter(
+                group.offers,
+                preferredSources: preferences.preferredSources,
+                preferredBookTypes: preferences.preferredBookTypes
+            )
+            guard !filtered.isEmpty else { return nil }
+            var result = group
+            result.offers = sort(filtered, mode: mode, preferredSources: preferences.preferredSources)
+            return result
+        }
     }
 
     static func allSourcesErrored(_ sources: [SourceState]) -> Bool {

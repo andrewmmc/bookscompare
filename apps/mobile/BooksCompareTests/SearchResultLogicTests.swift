@@ -44,4 +44,28 @@ struct SearchResultLogicTests {
         #expect(SearchResultLogic.allSourcesErrored([error]))
         #expect(!SearchResultLogic.allSourcesErrored([error, ready]))
     }
+
+    @Test func keepsTitleSearchResultsGroupedByBook() {
+        func book(_ id: String, _ offers: [BookOffer]) -> BookDetail {
+            BookDetail(id: id, title: "Title \(id)", authors: [], imageUrl: "", summary: "", offers: offers)
+        }
+        let data = SearchResultData.search(SearchResponse(
+            query: .init(title: "Title"),
+            books: [
+                book("a", [makeOffer(sourceId: .eslite, productId: "a1", price: 300), makeOffer(productId: "a2", price: 250)]),
+                book("b", [makeOffer(sourceId: .kingstone, productId: "b1", price: 100)]),
+                book("c", [makeOffer(sourceId: .cite, productId: "c1", price: 90)]),
+            ],
+            sources: [],
+            meta: ResponseMeta(liveScraping: true, requestedAt: "2026-08-12T00:00:00Z")
+        ))
+        var preferences = Preferences()
+        preferences.preferredSources = [.booksComTw, .eslite, .kingstone]
+
+        let groups = SearchResultLogic.groups(data.offerGroups, preferences: preferences, mode: .price)
+
+        #expect(groups.map(\.title) == ["Title a", "Title b"])
+        #expect(groups.map { $0.offers.map(\.sourceProductId) } == [["a2", "a1"], ["b1"]])
+        #expect(groups.map(\.id) == ["0:a", "1:b"])
+    }
 }

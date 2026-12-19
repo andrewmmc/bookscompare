@@ -36,7 +36,7 @@ struct SearchResultView: View {
 
     @ViewBuilder
     private var content: some View {
-        let offers = model.offers(preferences: app.preferences, sortMode: sortMode)
+        let groups = model.offerGroups(preferences: app.preferences, sortMode: sortMode)
         if model.error != nil {
             EmptyStateView(
                 systemImage: "icloud.slash",
@@ -48,21 +48,29 @@ struct SearchResultView: View {
                 action: retry,
                 onRefresh: refresh
             )
-        } else if let data = model.data, offers.isEmpty {
+        } else if let data = model.data, groups.isEmpty {
             emptyState(for: data)
         } else {
             List {
-                if !offers.isEmpty {
+                ForEach(groups, id: \.id) { group in
+                    // The lowest price is compared within one book, not across a title search.
+                    let lowestPrice = group.offers.count > 1 ? group.offers.map(\.price).min() : nil
                     Section {
-                        ForEach(offers, id: \.listID) { offer in
+                        ForEach(group.offers, id: \.listID) { offer in
                             OfferRow(
                                 offer: offer,
-                                showsLowestBadge: offers.count > 1 && offer.price == offers.map(\.price).min(),
+                                showsLowestBadge: offer.price == lowestPrice,
                                 showsFavourite: queryIsTitle && offer.isbn != nil
                             ) { open(offer) }
                         }
                     } header: {
-                        Text(LPlural("search.searchResult.resultsCount", count: offers.count))
+                        if let title = group.title {
+                            Text(title)
+                                .textCase(nil)
+                                .lineLimit(2)
+                        } else {
+                            Text(LPlural("search.searchResult.resultsCount", count: group.offers.count))
+                        }
                     }
                 }
             }
