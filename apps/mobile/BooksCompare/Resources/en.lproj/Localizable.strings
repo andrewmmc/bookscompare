@@ -63,6 +63,7 @@
 "search.searchResult.networkErrorTitle" = "Could not load content";
 "search.searchResult.networkErrorDescription" = "Please check your internet connection.\nIf the issue persists, contact us for help.";
 "search.searchResult.retryAction" = "Retry";
+"search.searchResult.refreshFailedMessage" = "Could not update prices. Showing the earlier results.";
 "search.searchResult.allErroredTitle" = "Bookstores are not responding";
 "search.searchResult.allErroredDescription" = "All bookstore connections failed.\nPlease try again later or pull to refresh.";
 "search.searchResult.notLiveTitle" = "Live search is not yet enabled";

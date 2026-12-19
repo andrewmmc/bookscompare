@@ -37,7 +37,8 @@ struct SearchResultView: View {
     @ViewBuilder
     private var content: some View {
         let groups = model.offerGroups(preferences: app.preferences, sortMode: sortMode)
-        if model.error != nil {
+        // When a refresh fails, earlier results stay on screen with a note above them.
+        if model.error != nil, model.data == nil || groups.isEmpty {
             EmptyStateView(
                 systemImage: "icloud.slash",
                 title: L("search.searchResult.networkErrorTitle"),
@@ -52,6 +53,15 @@ struct SearchResultView: View {
             emptyState(for: data)
         } else {
             List {
+                if model.error != nil {
+                    Section {
+                        Label(L("search.searchResult.refreshFailedMessage"), systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                        Button(L("search.searchResult.retryAction"), systemImage: "arrow.clockwise", action: retry)
+                            .disabled(model.isRefreshing)
+                    }
+                }
                 ForEach(groups, id: \.id) { group in
                     // The lowest price is compared within one book, not across a title search.
                     let lowestPrice = group.offers.count > 1 ? group.offers.map(\.price).min() : nil

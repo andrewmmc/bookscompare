@@ -63,6 +63,7 @@
 "search.searchResult.networkErrorTitle" = "未能載入內容";
 "search.searchResult.networkErrorDescription" = "請檢查您的網絡連接。\n如持續遇到此問題，請聯絡我們以取得協助。";
 "search.searchResult.retryAction" = "重新載入";
+"search.searchResult.refreshFailedMessage" = "未能更新價格，目前顯示先前載入的結果。";
 "search.searchResult.allErroredTitle" = "書店暫時無法回應";
 "search.searchResult.allErroredDescription" = "所有書店連線都失敗了。\n請稍後再試，或下拉重新整理。";
 "search.searchResult.notLiveTitle" = "即時搜尋尚未啟用";
