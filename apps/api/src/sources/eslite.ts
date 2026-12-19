@@ -3,7 +3,7 @@ import { isValidIsbn, normalizeIsbn, type BookOffer } from '@bookscompare/contra
 import { fetchWithTimeout } from '../lib/fetch-with-timeout';
 import { hasEbookTitleMarker, normalizeBookTitle, normalizeWhitespace } from '../lib/html';
 import { DEFAULT_ACCEPT_LANGUAGE, DEFAULT_SCRAPER_USER_AGENT } from './http-defaults';
-import { DEFAULT_CURRENCY, parseSearchResultRows, sourceMeta } from './shared';
+import { DEFAULT_CURRENCY, parseSearchResultRows, sourceMeta, toIsoDate } from './shared';
 
 import type { ProviderSearchOptions } from '../providers/types';
 
@@ -127,20 +127,11 @@ function parseEsliteProductType(fields: EsliteSearchHitFields, name: string): st
   return fields.mch && ESLITE_FOREIGN_BOOK_MCH_PATTERN.test(fields.mch) ? '外文書' : '中文書';
 }
 
-function parseEsliteDate(input: string | undefined): string {
-  if (!input) {
-    throw new Error('Eslite parser could not find the publication date.');
-  }
+// Eslite writes dates as `MM/DD/YYYY`.
+function parseEsliteDate(input: string | undefined): string | undefined {
+  const match = input?.match(/(\d{2})\/(\d{2})\/(\d{4})/);
 
-  const match = input.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-
-  if (!match) {
-    throw new Error('Eslite parser returned an invalid publication date.');
-  }
-
-  const [, month, day, year] = match;
-
-  return `${year}-${month}-${day}`;
+  return match ? toIsoDate(match[3]!, match[1]!, match[2]!) : undefined;
 }
 
 function parseEslitePrice(
@@ -206,6 +197,7 @@ function parseEsliteOffer(hit: EsliteSearchHit): BookOffer {
   const title = normalizeBookTitle(fields.name);
   const productType = parseEsliteProductType(fields, fields.name);
   const isbn = parseEsliteIsbn(fields);
+  const publicationDate = parseEsliteDate(fields.manufacturer_date);
 
   return {
     sourceId: ESLITE_SOURCE_ID,
@@ -216,7 +208,7 @@ function parseEsliteOffer(hit: EsliteSearchHit): BookOffer {
     productType,
     authors: parseEsliteAuthors(fields.author),
     publisher,
-    publicationDate: parseEsliteDate(fields.manufacturer_date),
+    ...(publicationDate ? { publicationDate } : {}),
     summary: normalizeWhitespace(fields.description ?? ''),
     currency: DEFAULT_CURRENCY,
     url: toEsliteAbsoluteUrl(fields.url),

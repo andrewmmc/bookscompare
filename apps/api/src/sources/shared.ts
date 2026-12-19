@@ -58,14 +58,28 @@ export function parseSearchResultRows<Row>({
     }
   }
 
-  if (failedRows > 0) {
-    if (results.length === 0) {
-      throw new Error(`${providerId} parser could not parse any search result rows.`);
-    }
-    throw new Error(`${providerId} parser rejected ${failedRows} search result row(s).`);
+  // Failed rows are logged above. Only fail the store when nothing could be parsed, so one
+  // unusual listing does not hide the others.
+  if (failedRows > 0 && results.length === 0) {
+    throw new Error(`${providerId} parser could not parse any search result rows.`);
   }
 
   return results;
+}
+
+/** Returns `YYYY-MM-DD` when the parts form a real calendar date. */
+export function toIsoDate(year: string, month: string, day: string): string | undefined {
+  if (!/^\d{4}$/.test(year) || !/^\d{2}$/.test(month) || !/^\d{2}$/.test(day)) {
+    return undefined;
+  }
+
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const isRealDate =
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day);
+
+  return isRealDate ? `${year}-${month}-${day}` : undefined;
 }
 
 export function dedupeOffersBySourceProductId(offers: BookOffer[]): BookOffer[] {

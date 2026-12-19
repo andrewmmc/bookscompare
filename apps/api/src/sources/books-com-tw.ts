@@ -15,6 +15,7 @@ import {
   dedupeOffersBySourceProductId,
   parseSearchResultRows,
   sourceMeta,
+  toIsoDate,
 } from './shared';
 import { DEFAULT_ACCEPT_LANGUAGE } from './http-defaults';
 
@@ -142,14 +143,10 @@ function parsePreviewUrl(block: string): string | undefined {
   return rawUrl ? toAbsoluteUrl(rawUrl) : undefined;
 }
 
-function parsePublicationDate(block: string): string {
-  const publicationDate = matchFirst(/出版日期:\s*(\d{4}-\d{2}-\d{2})/, block);
+function parsePublicationDate(block: string): string | undefined {
+  const match = block.match(/出版日期:\s*(\d{4})-(\d{2})-(\d{2})/);
 
-  if (!publicationDate) {
-    throw new Error('Books.com.tw parser could not find the publication date.');
-  }
-
-  return publicationDate;
+  return match ? toIsoDate(match[1]!, match[2]!, match[3]!) : undefined;
 }
 
 function parsePriceText(block: string): string {
@@ -167,6 +164,7 @@ function parseOffer(productId: string, block: string): BookOffer {
   const priceText = parsePriceText(block);
   const previewUrl = parsePreviewUrl(block);
   const discountRate = parseDiscountRate(priceText);
+  const publicationDate = parsePublicationDate(block);
   const badgeGroup = matchFirst(/<div class="floated-btn-wrap">([\s\S]*?)<\/div>/, block) ?? '';
 
   return {
@@ -177,7 +175,7 @@ function parseOffer(productId: string, block: string): BookOffer {
     productType: parseProductType(block),
     authors: extractAll(/<a[^>]*rel=['"]go_author['"][^>]*>([\s\S]*?)<\/a>/g, block),
     publisher: parsePublisher(block),
-    publicationDate: parsePublicationDate(block),
+    ...(publicationDate ? { publicationDate } : {}),
     summary: parseSummary(block),
     price: parsePrice(productId, block, priceText),
     currency: DEFAULT_CURRENCY,

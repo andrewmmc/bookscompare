@@ -8,7 +8,7 @@ import {
   normalizeWhitespace,
   stripTags,
 } from '../lib/html';
-import { DEFAULT_CURRENCY, parseSearchResultRows, sourceMeta } from './shared';
+import { DEFAULT_CURRENCY, parseSearchResultRows, sourceMeta, toIsoDate } from './shared';
 import { DEFAULT_ACCEPT_LANGUAGE, DEFAULT_SCRAPER_USER_AGENT } from './http-defaults';
 
 import type { ProviderSearchOptions } from '../providers/types';
@@ -33,14 +33,6 @@ function normalizeCiteTitle(input: string): string {
   const wrappedTitle = normalizedTitle.match(/^《(.+)》$/);
 
   return wrappedTitle?.[1] ?? normalizedTitle;
-}
-
-function normalizeCitePublicationDate(input: string): string {
-  if (/^\d{8}$/.test(input)) {
-    return `${input.slice(0, 4)}-${input.slice(4, 6)}-${input.slice(6, 8)}`;
-  }
-
-  return input;
 }
 
 function parseCiteTitleAndUrl(block: string): Pick<BookOffer, 'sourceProductId' | 'title' | 'url'> {
@@ -91,17 +83,11 @@ function parseCitePublisher(block: string): string {
   return stripTags(publisher);
 }
 
-function parseCitePublicationDate(block: string): string {
-  const publicationDate = matchFirst(
-    /<b>\s*出版日期：<\/b>\s*<span[^>]*>(\d{8}|\d{4}-\d{2}-\d{2})<\/span>/,
-    block
-  );
+// Cite writes dates as `20260428` or `2026-04-28`.
+function parseCitePublicationDate(block: string): string | undefined {
+  const match = block.match(/<b>\s*出版日期：<\/b>\s*<span[^>]*>(\d{4})-?(\d{2})-?(\d{2})<\/span>/);
 
-  if (!publicationDate) {
-    throw new Error('Cite parser could not find the publication date.');
-  }
-
-  return normalizeCitePublicationDate(publicationDate);
+  return match ? toIsoDate(match[1]!, match[2]!, match[3]!) : undefined;
 }
 
 function parseCiteSummary(block: string): string {
@@ -153,6 +139,7 @@ function parseCitePrice(block: string): Pick<BookOffer, 'price' | 'priceText' | 
 
 function parseCiteOffer(block: string): BookOffer {
   const { sourceProductId, title, url } = parseCiteTitleAndUrl(block);
+  const publicationDate = parseCitePublicationDate(block);
 
   return {
     sourceId: CITE_SOURCE_ID,
@@ -162,7 +149,7 @@ function parseCiteOffer(block: string): BookOffer {
     productType: parseCiteProductType(block),
     authors: extractAll(/<a[^>]*id="writer"[^>]*>([\s\S]*?)<\/a>/g, block),
     publisher: parseCitePublisher(block),
-    publicationDate: parseCitePublicationDate(block),
+    ...(publicationDate ? { publicationDate } : {}),
     summary: parseCiteSummary(block),
     currency: DEFAULT_CURRENCY,
     url,

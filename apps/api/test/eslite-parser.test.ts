@@ -66,12 +66,38 @@ test('parseEsliteSearchResults returns no offers when every hit is intentionally
   );
 });
 
-test('parseEsliteSearchResults rejects partial results instead of caching incomplete data', async () => {
+test('parseEsliteSearchResults keeps valid offers when another hit is malformed', async (t) => {
+  t.mock.method(console, 'warn', () => {});
   const payload = await readFixture('found.json');
+  const expected = parseEsliteSearchResults(await readFixture('found.json'));
   const hits = (payload.hits as { hit: unknown[] }).hit;
   hits.push({ fields: { name: 'Malformed result' } });
 
-  assert.throws(() => parseEsliteSearchResults(payload), /rejected 1 search result row/);
+  assert.deepEqual(parseEsliteSearchResults(payload), expected);
+});
+
+test('parseEsliteSearchResults omits missing or impossible publication dates', () => {
+  const hit = (id: string, manufacturerDate?: string) => ({
+    id,
+    fields: {
+      name: '書名',
+      url: `/product/${id}`,
+      manufacturer: ['麥田'],
+      final_price: '300',
+      ...(manufacturerDate ? { manufacturer_date: manufacturerDate } : {}),
+    },
+  });
+
+  const offers = parseEsliteSearchResults({
+    hits: {
+      hit: [hit('a'), hit('b', '00/00/2024'), hit('c', '02/30/2024'), hit('d', '02/29/2024')],
+    },
+  });
+
+  assert.deepEqual(
+    offers.map((offer) => offer.publicationDate),
+    [undefined, undefined, undefined, '2024-02-29']
+  );
 });
 
 test('parseEsliteSearchResults throws when every book hit is malformed', () => {
