@@ -1,17 +1,31 @@
 const NAMED_HTML_ENTITIES: Record<string, string> = {
-  '&amp;': '&',
-  '&gt;': '>',
-  '&lt;': '<',
-  '&nbsp;': ' ',
-  '&#39;': "'",
-  '&quot;': '"',
+  amp: '&',
+  gt: '>',
+  lt: '<',
+  nbsp: ' ',
+  quot: '"',
 };
 
+function fromCodePoint(codePoint: number, entity: string): string {
+  return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+    ? String.fromCodePoint(codePoint)
+    : entity;
+}
+
+// One pass, so decoded text is never decoded again (`&amp;#39;` stays `&#39;`). Unknown or
+// out-of-range entities are kept as they are.
 export function decodeHtmlEntities(input: string): string {
-  return input
-    .replace(/&(amp|gt|lt|nbsp|#39|quot);/g, (entity) => NAMED_HTML_ENTITIES[entity] ?? entity)
-    .replace(/&#(\d+);/g, (_, codePoint) => String.fromCodePoint(Number(codePoint)))
-    .replace(/&#x([\da-f]+);/gi, (_, codePoint) => String.fromCodePoint(parseInt(codePoint, 16)));
+  return input.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (entity, decimal, hex, name) => {
+    if (decimal) {
+      return fromCodePoint(Number(decimal), entity);
+    }
+
+    if (hex) {
+      return fromCodePoint(parseInt(hex, 16), entity);
+    }
+
+    return NAMED_HTML_ENTITIES[name] ?? entity;
+  });
 }
 
 export function stripTags(input: string): string {

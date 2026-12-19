@@ -22,6 +22,12 @@ test('decodeHtmlEntities decodes named, decimal, and hex entities', () => {
   assert.equal(decodeHtmlEntities('&unknown;'), '&unknown;');
 });
 
+test('decodeHtmlEntities decodes only once and keeps invalid code points', () => {
+  assert.equal(decodeHtmlEntities('&amp;#39; &amp;lt;'), '&#39; &lt;');
+  assert.equal(decodeHtmlEntities('&#99999999; &#x110000;'), '&#99999999; &#x110000;');
+  assert.equal(decodeHtmlEntities('&#X41;'), 'A');
+});
+
 test('stripTags removes markup, decodes entities, and collapses whitespace', () => {
   assert.equal(stripTags('<p>Hello   <b>World</b></p>'), 'Hello World');
   assert.equal(stripTags('<span>價格&nbsp;&amp;&nbsp;折扣</span>'), '價格 & 折扣');
