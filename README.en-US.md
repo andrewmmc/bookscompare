@@ -23,7 +23,7 @@
 
 BooksCompare is a price comparison app built specifically for readers in Taiwan. No account registration required, no redirects to confusing ad pages—it does one thing: helps you find the cheapest copy across Books.com.tw, Kingstone, Eslite Online, and Cite.
 
-The entire project is managed as a monorepo, containing the iOS mobile app, a Cloudflare Workers API that provides price comparison results, and shared TypeScript types for both ends.
+The entire project is managed as a monorepo, containing the native iOS app (Swift / SwiftUI), a Cloudflare Workers API that provides price comparison results, and the shared TypeScript API contracts.
 
 ## Why BooksCompare
 
@@ -94,17 +94,17 @@ apps/
       services/   # Service layer for ISBN/title queries, handles fan-out
       sources/    # Scrapers and source adapters for each bookstore
       index.ts
-  mobile/     # Expo SDK 58 iOS-first App
-    src/
-      app/        # Expo Router route files (native tabs + per-tab stacks)
-      analytics/  # PostHog integration
-      api/        # API client
-      components/
-      i18n/       # zh-TW / en translation strings
-      lib/
-      navigation/ # NativeTabs and per-tab Stack configuration
-      screens/    # Home, About, shared screens
-      theme/
+  mobile/     # Native iOS app (Swift, SwiftUI)
+    BooksCompare/
+      App/          # App entry, app-wide state, router, tabs, deep links
+      Core/         # ISBN, API contracts (Swift mirror of packages/contracts), API client
+      Storage/      # Preferences, history, favourites, iCloud sync, AsyncStorage migration
+      Features/     # Home/search, results, scanner, history, favourites, about/settings, web pages
+      Components/   # Shared SwiftUI views
+      Localization/ # Runtime language switching
+      Resources/    # Assets, zh-Hant / en strings, privacy manifest
+    BooksCompareTests/  # Swift Testing unit tests
+    Config/       # xcconfig, Info.plist, entitlements
 packages/
   contracts/  # Shared TypeScript types for both ends (BookOffer, SearchResponse, BookDetailResponse, ...)
 ```
@@ -123,16 +123,16 @@ packages/
 
 ### Mobile
 
-- **Framework**: Expo SDK 58, React Native 0.88, React 19.3.
-- **Navigation**: Expo Router (native `NativeTabs`, Liquid Glass on iOS 26+; a native `Stack` per tab).
-- **Data**: TanStack React Query.
-- **UI**: React Native Paper, `@expo/vector-icons`, `@expo/react-native-action-sheet`.
-- **Camera / Barcode**: `expo-camera`.
-- **WebView**: `react-native-webview`.
-- **Localization**: `expo-localization`, Traditional Chinese and English.
-- **Analytics**: `posthog-react-native`.
-- **Testing**: Jest, `jest-expo`, `@testing-library/react-native`.
-- **Environment Variables**: `EXPO_PUBLIC_API_BASE_URL` points to the API (defaults to `http://localhost:8787`).
+- **Stack**: Swift 6, SwiftUI (UIKit / AVFoundation / WebKit where needed); no React Native.
+- **Minimum iOS**: 17.0, iPhone only. Built with Xcode 27.
+- **Navigation**: System `TabView` (Liquid Glass on iOS 26+) with a `NavigationStack` per tab; on wide windows (such as an open iPhone Duo) the search form and result sit side by side.
+- **Camera / Barcode**: `AVCaptureMetadataOutput` (EAN-13, Code 128, Code 39).
+- **WebView**: `WKWebView`.
+- **Localization**: `Localizable.strings` in Traditional Chinese and English, switchable in the app.
+- **Storage / Sync**: `UserDefaults` plus iCloud key-value store, compatible with data from the previous React Native app.
+- **Analytics**: `posthog-ios` (Swift Package), opt-in.
+- **Testing**: Swift Testing (`xcodebuild test`).
+- **Configuration**: `apps/mobile/Config/App.xcconfig`; override locally in `Config/Local.xcconfig` (for example `BOOKSCOMPARE_API_BASE_URL`).
 
 ### Contracts
 
@@ -148,7 +148,7 @@ packages/
 
 - Node.js 22 or above (see `.nvmrc`)
 - npm (this project uses npm workspaces, scoped to `apps/*` and `packages/*`)
-- Xcode / CocoaPods (required when running iOS native workflows)
+- Xcode 27 or later (for the iOS app)
 
 ### Install Dependencies
 
@@ -164,13 +164,13 @@ Start the Cloudflare Worker in one terminal:
 npm run dev:api          # http://localhost:8787
 ```
 
-Start the Expo dev server in another terminal (copy `apps/mobile/.env.example` to `.env` first):
+Open the iOS app in Xcode and run it (to use the local API, copy `apps/mobile/Config/Local.xcconfig.example` to `Local.xcconfig` and set `BOOKSCOMPARE_API_BASE_URL`):
 
 ```bash
-npm run dev:mobile
+npm run open:mobile
 ```
 
-Run directly on iOS Simulator:
+Or build and launch it on an iOS Simulator from the terminal:
 
 ```bash
 npm run ios:mobile
@@ -184,7 +184,8 @@ npm run lint             # ESLint
 npm run lint:fix         # ESLint auto-fix
 npm run format           # Prettier
 npm run test             # API tests (tsx --test)
-npm run test:mobile      # Mobile tests (Jest)
+npm run build:mobile     # Build the iOS app (xcodebuild)
+npm run test:mobile      # iOS unit tests (xcodebuild test)
 npm run check:api        # Wrangler deploy dry-run
 npm run verify           # typecheck + lint + tests + worker check
 npm run deploy:api       # Deploy API to Cloudflare Workers
@@ -192,7 +193,7 @@ npm run deploy:api       # Deploy API to Cloudflare Workers
 
 ## Development Guidelines
 
-- All packages use TypeScript with strict mode enabled.
+- TypeScript packages use strict mode; the iOS app uses Swift 6.
 - Shared API response types are always placed in `packages/contracts` to avoid duplicate definitions across apps.
 - Source IDs must align with `BOOK_SOURCES` (`books-com-tw`, `kingstone`, `cite`, `eslite`).
 - The API only supports `GET`; all other methods return `METHOD_NOT_ALLOWED`.

@@ -14,7 +14,9 @@ echo ""
 echo "== Analytics, crash reporting, and attribution SDKs =="
 if ! rg -n -i \
   --glob 'package.json' \
-  --glob 'apps/**/src/**' \
+  --glob 'apps/api/src/**' \
+  --glob 'apps/mobile/BooksCompare/**/*.swift' \
+  --glob 'apps/mobile/BooksCompare.xcodeproj/project.pbxproj' \
   --glob '!node_modules/**' \
   'posthog|firebase|sentry|amplitude|mixpanel|segment|appsflyer|branch|crashlytics|analytics|telemetry|tracking' \
   .; then
@@ -24,11 +26,12 @@ fi
 echo ""
 echo "== Device identifiers, location, contacts, camera, microphone, and photos =="
 if ! rg -n -i \
-  --glob 'apps/**/src/**' \
-  --glob 'apps/**/app.config.*' \
-  --glob 'apps/**/app.json' \
+  --glob 'apps/api/src/**' \
+  --glob 'apps/mobile/BooksCompare/**/*.swift' \
+  --glob 'apps/mobile/Config/*.plist' \
+  --glob 'apps/mobile/BooksCompare.xcodeproj/project.pbxproj' \
   --glob '!node_modules/**' \
-  'device|identifier|idfa|location|contacts|camera|microphone|photo|media-library|expo-camera|expo-location|expo-contacts|expo-device|advertising' \
+  'device|identifier|idfa|location|contacts|camera|microphone|photo|media-library|AVCapture|CoreLocation|Contacts|PhotosUI|AdSupport|advertising' \
   .; then
   echo "No sensitive device capability references found."
 fi

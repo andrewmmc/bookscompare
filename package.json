@@ -9,23 +9,17 @@
   "engines": {
     "node": ">=22"
   },
-  "overrides": {
-    "@expo/metro-config": {
-      "postcss": "8.5.26"
-    }
-  },
   "scripts": {
     "dev:api": "npm run dev -w @bookscompare/api",
-    "dev:mobile": "npm run dev -w @bookscompare/mobile",
     "deploy:api": "npm run deploy -w @bookscompare/api",
     "check:api": "npm run check -w @bookscompare/api",
-    "ios:mobile": "npm run ios -w @bookscompare/mobile",
-    "android:mobile": "npm run android -w @bookscompare/mobile",
+    "open:mobile": "npm run open -w @bookscompare/mobile",
+    "build:mobile": "npm run build -w @bookscompare/mobile",
+    "ios:mobile": "npm run run -w @bookscompare/mobile",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test -w @bookscompare/api",
     "test:mobile": "npm run test -w @bookscompare/mobile",
     "coverage:api": "npm run coverage -w @bookscompare/api",
-    "coverage:mobile": "npm run coverage -w @bookscompare/mobile",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run test:mobile && npm run check:api",
     "audit:privacy": "./scripts/audit-privacy.sh",
     "audit:dependencies": "node scripts/audit-dependencies.mjs",
@@ -43,19 +37,13 @@
     "prepare": "lefthook install"
   },
   "devDependencies": {
-    "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
-    "@react-native/eslint-plugin": "^0.88.1",
-    "@react-native/jest-preset": "^0.88.1",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
-    "jest": "^30.5.2",
     "lefthook": "^2.2.4",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",

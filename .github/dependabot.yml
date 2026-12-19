@@ -5,24 +5,6 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # Expo SDK-managed packages must be upgraded together (including majors)
-      expo:
-        patterns:
-          - 'expo'
-          - 'expo-*'
-          - '@expo/*'
-          - 'babel-preset-expo'
-          - 'jest-expo'
-          - 'react'
-          - 'react-dom'
-          - '@types/react'
-          - 'react-native'
-          - '@react-native/*'
-          - 'react-native-gesture-handler'
-          - 'react-native-safe-area-context'
-          - 'react-native-screens'
-          - 'react-native-webview'
-          - '@react-native-async-storage/*'
       eslint:
         patterns:
           - 'eslint'

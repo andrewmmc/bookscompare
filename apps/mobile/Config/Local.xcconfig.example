@@ -1,0 +1,11 @@
+// Copy to Config/Local.xcconfig (gitignored) to override build settings locally.
+
+// Local API (`npm run dev:api`). Use your Mac's LAN IP on a physical device.
+// BOOKSCOMPARE_API_BASE_URL = http:/$()/localhost:8787
+
+// PostHog analytics. Leave the key empty to disable analytics.
+// BOOKSCOMPARE_POSTHOG_KEY = phc_xxx
+// BOOKSCOMPARE_POSTHOG_HOST = https:/$()/us.i.posthog.com
+
+// Apple Developer team for signing on a device.
+// BOOKSCOMPARE_DEVELOPMENT_TEAM = ABCDE12345

@@ -1,13 +1,19 @@
 # Fastlane
 
-Drives App Store Connect metadata releases for BooksCompare iOS.
+TestFlight builds and App Store Connect metadata releases for BooksCompare iOS.
 
-The binary itself is built and uploaded to TestFlight by EAS via
-[`.github/workflows/appstore-mobile.yml`](../../../.github/workflows/appstore-mobile.yml).
-Fastlane only handles the App Store version + localized release notes.
+Fastlane builds the native app and uploads it to TestFlight
+([`.github/workflows/appstore-mobile.yml`](../../../.github/workflows/appstore-mobile.yml)), and
+handles the App Store version + localized release notes.
 
 ## Lanes
 
+- `fastlane ios beta` — archive `BooksCompare.xcodeproj` (Release) with cloud-managed automatic
+  signing through the App Store Connect API key, using the next TestFlight build number for the
+  `package.json` version (or `IOS_BUILD_NUMBER`), and upload it to TestFlight. Needs
+  `EXPO_ASC_API_KEY_PATH`, `EXPO_ASC_KEY_ID`, `EXPO_ASC_ISSUER_ID` and `EXPO_APPLE_TEAM_ID`;
+  `BOOKSCOMPARE_API_BASE_URL`, `BOOKSCOMPARE_POSTHOG_KEY`, `BOOKSCOMPARE_POSTHOG_HOST` and
+  `WHAT_TO_TEST` are optional.
 - `fastlane ios release_appstore` — create the App Store version for the current
   `package.json` version, attach the latest processed TestFlight build, and
   upload `metadata/<locale>/release_notes.txt` for every supported locale.
