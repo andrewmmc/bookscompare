@@ -138,7 +138,7 @@ packages/
 
 - 純 TypeScript 型別套件，沒有任何 runtime 相依。
 - 主要匯出：`BOOK_SOURCES`、`BookSourceId`、`BookOffer`、`BookSummary`、`BookDetail`、`SourceState`、`SearchResponse`、`BookDetailResponse`、`ApiErrorResponse`。
-- 錯誤代碼：`INVALID_ISBN | INVALID_QUERY | METHOD_NOT_ALLOWED | NOT_FOUND`。
+- 錯誤代碼：`INVALID_ISBN | INVALID_QUERY | METHOD_NOT_ALLOWED | RATE_LIMITED | NOT_FOUND`。
 
 ## 開發
 
@@ -196,7 +196,7 @@ npm run deploy:api       # 部署 API 到 Cloudflare Workers
 - TypeScript 套件皆啟用 strict mode；iOS App 使用 Swift 6。
 - 共用的 API 回應型別一律放在 `packages/contracts`，避免在 app 之間重複定義。
 - 來源 ID 必須對齊 `BOOK_SOURCES`（`books-com-tw`、`kingstone`、`cite`、`eslite`）。
-- API 僅支援 `GET`，其他方法一律回傳 `METHOD_NOT_ALLOWED`。
+- API 支援 `GET` 與 `HEAD`，其他方法一律回傳 `METHOD_NOT_ALLOWED`。
 - 行動 App 以 iOS 為優先。
 
 更多架構與貢獻細節請參考 [CLAUDE.md](./CLAUDE.md)。

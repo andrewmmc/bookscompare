@@ -125,7 +125,7 @@ npm run typecheck -w @bookscompare/contracts
 - Generator: `scripts/generate-appstore-previews.sh`
 - Raw screenshots input: `assets/screenshot-*.png`
 - Generated output: `appstore-previews/preview-*.png`
-- iPhone Duo: capture raw inputs from an iPhone Duo simulator with `./scripts/capture-duo-screenshot.sh inner|outer N` (clean 9:41 status bar; saves to `assets/iphone-duo-inner|outer/`; rejects a display that is off), then `./scripts/generate-appstore-previews.sh --device duo-inner|duo-outer` (outputs `appstore-previews/iphone-duo-inner|outer/`). Sizes: inner 2853x2007 / 2007x2853, outer 1398x2034 / 2034x1398. The simulator's displays already have these sizes. Opening or closing the device needs the Simulator window; deep links (`bookscompare:///?title=...`, `&pageTitle=...&pageUrl=...`, `bookscompare:///about`) set app state without taps; in Debug builds `xcrun simctl launch <device> com.andrewmmc.BookPriceApp -openURL '<link>'` skips the system's open-link prompt. Fastlane skips screenshots, so upload Duo sets in App Store Connect.
+- iPhone Duo: capture raw inputs from an iPhone Duo simulator with `./scripts/capture-duo-screenshot.sh inner|outer N` (clean 9:41 status bar; saves to `assets/iphone-duo-inner|outer/`; rejects a display that is off), then `./scripts/generate-appstore-previews.sh --device duo-inner|duo-outer` (outputs `appstore-previews/iphone-duo-inner|outer/`). Sizes: inner 2853x2007 / 2007x2853, outer 1398x2034 / 2034x1398. The simulator's displays already have these sizes. Opening or closing the device needs the Simulator window; deep links (`bookscompare:///?title=...`, `&pageTitle=...&pageUrl=...` where `pageUrl` must be an https bookstore page, `bookscompare:///about`) set app state without taps; in Debug builds `xcrun simctl launch <device> com.andrewmmc.BookPriceApp -openURL '<link>'` skips the system's open-link prompt. Fastlane skips screenshots, so upload Duo sets in App Store Connect.
 - App Store PNGs must be RGB with no alpha channel. The generator intentionally uses `-alpha remove -alpha off -define png:color-type=2`.
 
 Useful checks:
@@ -155,8 +155,12 @@ npm run validate:appstore-images
   - `GET /isbn/:id` and `GET /book/isbn/:id` — ISBN lookup (validates ISBN-10 / ISBN-13)
   - `GET /search?q=<title>` — title search (max 100 chars)
   - `GET /book/by-title?title=&author=` — non-ISBN detail lookup API used by backend clients if needed
+  - `HEAD` on a lookup route only reports whether the result is cached (`HIT`, or `204` with `MISS`) and never runs a lookup.
+- Rate limiting: on a cache miss, lookups are limited per client IP and route by the `LOOKUP_RATE_LIMITER` binding (30 per minute); over the limit returns `429` `RATE_LIMITED` with `retry-after`.
 - Caching: successful lookups are stored in the Workers default cache with `cache-control: public, max-age=0, s-maxage=1800`; responses set `x-bookscompare-cache: HIT|MISS`. Responses with any source `status === 'error'` are not cached.
 - Source adapters live in `src/sources/`; per-source providers live in `src/providers/`; service-level fan-out lives in `src/services/`.
+- Store requests go through `fetchHtml` / `fetchJson` (`src/lib/fetch-html.ts`). A provider's `timeoutMs` covers all retries and must stay well below the app's 15 s request timeout; 429s are not retried. Request header defaults (user agents, `accept-language`) live in `src/lib/http-defaults.ts`.
+- One bad listing must not fail a response: parsers log and skip rows they can't parse (a store fails only when no row parses), optional fields such as `publicationDate` are omitted when missing or invalid, and the fan-out drops offers that fail `isBookOffer`.
 - Supported sources: 博客來 (`books-com-tw`), 金石堂 (`kingstone`), 城邦讀書花園 (`cite`), 誠品線上 (`eslite`).
 
 ### Mobile (`apps/mobile`)
@@ -166,7 +170,7 @@ npm run validate:appstore-images
 - Navigation: system `TabView` (Liquid Glass on iOS 26+, side rail on iPhone Duo) with a `NavigationStack` per tab driven by `Router` paths of `Route` values. Push screens by appending a `Route`; add new destinations in `RouteDestinations.swift`. Do not build custom tab bars or navigation bars.
 - State: `AppModel` (`@Observable`, in the environment) owns preferences, history and favourites. Every mutation saves to `LocalStore` (UserDefaults, JSON string values under the RN AsyncStorage keys) and then syncs through `ICloudSync` (NSUbiquitousKeyValueStore). Keep the JSON shapes and keys compatible with the RN app (`bookscompare:*:v1`, iCloud `{ schemaVersion, updatedAt, value, deleted }` payloads with millisecond timestamps).
 - `LegacyStorageMigration` copies the RN app's AsyncStorage (`Application Support/<bundle id>/RCTAsyncLocalStorage_V1`) into UserDefaults once on first launch.
-- API: `APIClient` (URLSession, 15 s timeout, `Accept-Language` from the app language). Decoded responses must pass `isValid` (same rules as the TypeScript validators in `packages/contracts`); when the contracts change, update `Core/Contracts.swift` and `ContractsTests`.
+- API: `APIClient` (URLSession, 15 s timeout, `Accept-Language` from the app language). Decoding drops offers, title-search books and sources it can't decode (such as a store added later) or that fail `isValid` (same rules as the TypeScript validators in `packages/contracts`), and the rest of the response must pass `isValid`; when the contracts change, update `Core/Contracts.swift` and `ContractsTests`.
 - Localization: call `L("<namespace>.<key>")` / `LPlural`, never `NSLocalizedString`, so the in-app language preference applies. Add every key to both `en.lproj` and `zh-Hant.lproj` `Localizable.strings` (a test checks they match). Format arguments are `%@` strings.
 - Theme: brand colors in `Theme`; structural colors use system colors. Orange is the app-wide tint: `Assets.xcassets/AccentColor` (the global accent color, matching `Theme.accent`) and `RootView`'s `.tint(Theme.accent)` color the tab bar, bar and back buttons, toggles, checkmarks, spinners, alerts and menus. Use `.tint(.primary)` for toolbar icons that should stay neutral. Inside buttons, use `Color.primary` / `Color.secondary` rather than `.primary` / `.secondary`, which resolve against the button's tint. Apply `Theme.accent` explicitly to brand elements (primary buttons, prices, badges, active-state icons); use `ContentUnavailableView` (via `EmptyStateView`) and system `ProgressView` rather than custom variants. `WindowAppearance` applies the light/dark preference to all windows.
 - Wide windows (open iPhone Duo, `horizontalSizeClass == .regular`): `HomeTab` shows the form and the result side by side (`SplitHome`), each pane in its own `NavigationStack` so both get native navigation bars (the leading one is bound to `homePath`). The tab rail's trailing inset reaches both stacks, so `SplitHome` ignores the trailing safe area for the leading pane; `NavigationSplitView` was tried and caps the sidebar at 320 pt and restyles its controls. Opening a store page moves the result to the leading pane. `Router.setHomeSplit` moves results between the stack and the panes when the window changes.
@@ -178,7 +182,7 @@ npm run validate:appstore-images
 
 - Pure TypeScript types shared between API and mobile (no runtime deps)
 - Key exports include `BOOK_SOURCES`, `BookSourceId`, `BookOffer`, `BookSummary`, `BookDetail`, `SourceState`, `SearchResponse`, `BookDetailResponse`, and `ApiErrorResponse`
-- Error codes: `INVALID_ISBN | INVALID_QUERY | METHOD_NOT_ALLOWED | NOT_FOUND`
+- Error codes: `INVALID_ISBN | INVALID_QUERY | METHOD_NOT_ALLOWED | RATE_LIMITED | NOT_FOUND`
 
 ## Key Conventions
 
@@ -186,7 +190,7 @@ npm run validate:appstore-images
 - Shared types always go in `packages/contracts`, not duplicated across apps.
 - Source IDs must match `BOOK_SOURCES` in the contracts package.
 - `BOOKSCOMPARE_API_BASE_URL` (xcconfig) points the iOS app at a local or deployed API.
-- Only `GET` is supported by the API; non-GET requests return `METHOD_NOT_ALLOWED`.
+- The API supports `GET` and `HEAD`; other methods return `405` `METHOD_NOT_ALLOWED`.
 - API changes must remain backward-compatible with previously released mobile versions whenever possible. Do not remove fields, rename fields, or change response shapes/semantics in a way that could break older mobile clients. If a breaking API change is truly needed, warn the user and get explicit confirmation before continuing.
 
 ## Verification Tiers

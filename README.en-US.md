@@ -138,7 +138,7 @@ packages/
 
 - Pure TypeScript type package with zero runtime dependencies.
 - Main exports: `BOOK_SOURCES`, `BookSourceId`, `BookOffer`, `BookSummary`, `BookDetail`, `SourceState`, `SearchResponse`, `BookDetailResponse`, `ApiErrorResponse`.
-- Error codes: `INVALID_ISBN | INVALID_QUERY | METHOD_NOT_ALLOWED | NOT_FOUND`.
+- Error codes: `INVALID_ISBN | INVALID_QUERY | METHOD_NOT_ALLOWED | RATE_LIMITED | NOT_FOUND`.
 
 ## Development
 
@@ -196,7 +196,7 @@ npm run deploy:api       # Deploy API to Cloudflare Workers
 - TypeScript packages use strict mode; the iOS app uses Swift 6.
 - Shared API response types are always placed in `packages/contracts` to avoid duplicate definitions across apps.
 - Source IDs must align with `BOOK_SOURCES` (`books-com-tw`, `kingstone`, `cite`, `eslite`).
-- The API only supports `GET`; all other methods return `METHOD_NOT_ALLOWED`.
+- The API supports `GET` and `HEAD`; all other methods return `METHOD_NOT_ALLOWED`.
 - The mobile app prioritizes iOS.
 
 For more architecture and contribution details, refer to [CLAUDE.md](./CLAUDE.md).
