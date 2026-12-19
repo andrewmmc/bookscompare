@@ -7,9 +7,10 @@ on:
 permissions:
   contents: read
 
+# Queue deploys instead of cancelling one that is already uploading.
 concurrency:
   group: deploy-api-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:

@@ -126,7 +126,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Cache Swift packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/mobile/build/DerivedData/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('apps/mobile/BooksCompare.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
