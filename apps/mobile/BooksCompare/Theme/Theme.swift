@@ -4,8 +4,6 @@ import UIKit
 /// Brand colors from the former `theme/colors.ts`. Structural colors use iOS system colors.
 enum Theme {
     static let accent = Color(light: 0xCA5D3B, dark: 0xE87A5A)
-    /// Tint for screen content: the system blue, so native controls look native under the orange tab bar.
-    static let systemTint = Color.blue
     static let accentDeep = Color(light: 0x8B3A22, dark: 0xF0A088)
     static let highlight = Color(light: 0xF5D8C7, dark: 0x4B2F26)
     static let highlightSoft = Color(light: 0xF5EFE5, dark: 0x2A211D)
