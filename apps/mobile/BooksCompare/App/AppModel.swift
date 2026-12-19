@@ -16,6 +16,10 @@ final class AppModel {
     @ObservationIgnored let api: APIClient
     @ObservationIgnored private let now: () -> Int64
     @ObservationIgnored private var responseCache: [String: SearchResultData] = [:]
+    /// Cache keys from oldest to newest.
+    @ObservationIgnored private var responseCacheOrder: [String] = []
+    /// Results shown at once when a search is opened again, before the latest prices load.
+    static let responseCacheLimit = 30
     @ObservationIgnored private var retriedPendingRemoteData = false
     @ObservationIgnored private var hasBecomeActive = false
 
@@ -211,8 +215,19 @@ final class AppModel {
         case .isbn(let isbn): .detail(try await api.lookupISBN(isbn, language: language))
         case .title(let title): .search(try await api.searchByTitle(title, language: language))
         }
-        responseCache[cacheKey(query)] = result
+        storeResult(result, for: query)
         return result
+    }
+
+    /// Keeps the result for `cachedResult(for:)`, dropping the oldest beyond `responseCacheLimit`.
+    func storeResult(_ result: SearchResultData, for query: SearchQuery) {
+        let key = cacheKey(query)
+        responseCacheOrder.removeAll { $0 == key }
+        responseCacheOrder.append(key)
+        responseCache[key] = result
+        while responseCacheOrder.count > Self.responseCacheLimit {
+            responseCache[responseCacheOrder.removeFirst()] = nil
+        }
     }
 
     private func cacheKey(_ query: SearchQuery) -> String {

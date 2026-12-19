@@ -140,6 +140,32 @@ struct ICloudSyncTests {
 }
 
 struct AppModelTests {
+    @Test func limitsTheResponseCacheToTheNewestResults() {
+        let app = AppModel(local: LocalStore(storage: InMemoryKeyValueStore()), cloud: InMemoryKeyValueStore())
+        func result(_ title: String) -> SearchResultData {
+            .search(SearchResponse(
+                query: .init(title: title),
+                books: [],
+                sources: [],
+                meta: ResponseMeta(liveScraping: true, requestedAt: "2026-08-12T00:00:00Z")
+            ))
+        }
+        let limit = AppModel.responseCacheLimit
+
+        for index in 0...limit {
+            app.storeResult(result("\(index)"), for: .title("\(index)"))
+        }
+        #expect(app.cachedResult(for: .title("0")) == nil)
+        #expect(app.cachedResult(for: .title("1")) == result("1"))
+
+        // Storing a result again makes it the newest, so the next eviction skips it.
+        app.storeResult(result("1"), for: .title("1"))
+        app.storeResult(result("new"), for: .title("new"))
+        #expect(app.cachedResult(for: .title("1")) != nil)
+        #expect(app.cachedResult(for: .title("2")) == nil)
+        #expect(app.cachedResult(for: .title("\(limit)")) != nil)
+    }
+
     @Test func favouritesAndHistoryPersistAndSync() {
         let storage = InMemoryKeyValueStore()
         let cloud = InMemoryKeyValueStore()
