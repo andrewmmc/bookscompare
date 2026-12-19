@@ -1,53 +1,37 @@
 import SwiftUI
 import UIKit
 
-/// Compared offers for an ISBN or title. Pushed on a stack, or shown in a pane of the two-pane home
-/// (`embedded`), where it draws its own header instead of using the navigation bar.
+/// Compared offers for an ISBN or title. Pushed on a stack, or shown in a pane of the two-pane home.
 struct SearchResultView: View {
     var query: SearchQuery
-    var embedded = false
-    var paneLeading: AnyView?
     var openPage: (WebPage) -> Void
 
     @Environment(AppModel.self) private var app
     @State private var model: SearchResultModel
     @State private var sortMode: ResultSortMode = .price
 
-    init(query: SearchQuery, embedded: Bool = false, paneLeading: AnyView? = nil, openPage: @escaping (WebPage) -> Void) {
+    init(query: SearchQuery, openPage: @escaping (WebPage) -> Void) {
         self.query = query
-        self.embedded = embedded
-        self.paneLeading = paneLeading
         self.openPage = openPage
         _model = State(initialValue: SearchResultModel(query: query))
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if embedded {
-                PaneHeader(title: L("navigation.navigation.searchResult")) {
-                    paneLeading
-                } trailing: {
-                    SearchResultActions(query: query, data: model.data, sortMode: $sortMode)
-                }
-            }
-            content
-        }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(L("navigation.navigation.searchResult"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if !embedded {
+        content
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(L("navigation.navigation.searchResult"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     SearchResultActions(query: query, data: model.data, sortMode: $sortMode)
                 }
             }
-        }
-        .task(id: app.language) {
-            await model.load(app: app)
-        }
-        .onChange(of: sortMode) { _, mode in
-            Analytics.track("search_result_change_sort", ["sortMode": mode.rawValue])
-        }
+            .task(id: app.language) {
+                await model.load(app: app)
+            }
+            .onChange(of: sortMode) { _, mode in
+                Analytics.track("search_result_change_sort", ["sortMode": mode.rawValue])
+            }
     }
 
     @ViewBuilder
