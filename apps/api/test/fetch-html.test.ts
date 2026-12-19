@@ -129,3 +129,63 @@ test('fetchHtml throws labelled timeout errors when an abort occurs', async (t) 
     /Example source timed out after 50ms\./
   );
 });
+
+test('fetchHtml does not retry rate-limited responses', async (t) => {
+  let calls = 0;
+
+  installFetch(t, async () => {
+    calls += 1;
+
+    return new Response('slow down', { status: 429 });
+  });
+
+  await assert.rejects(
+    fetchHtml('https://example.com/limited', { errorLabel: 'Example source', retries: 1 }),
+    /Example source returned 429\./
+  );
+  assert.equal(calls, 1);
+});
+
+test('fetchHtml skips a retry that would not fit in the time limit', async (t) => {
+  let calls = 0;
+
+  installFetch(t, async () => {
+    calls += 1;
+
+    return new Response('try again', { status: 503 });
+  });
+
+  await assert.rejects(
+    fetchHtml('https://example.com/flaky', { timeoutMs: 500, retries: 1 }),
+    /Request failed with 503\./
+  );
+  assert.equal(calls, 1);
+});
+
+test('fetchHtml gives each attempt only the remaining time', async (t) => {
+  const attemptBudgets: number[] = [];
+  const originalSetTimeout = globalThis.setTimeout;
+
+  t.mock.method(globalThis, 'setTimeout', ((handler: () => void, timeout?: number) => {
+    if (timeout !== undefined && timeout >= 1000) {
+      attemptBudgets.push(timeout);
+    }
+    return originalSetTimeout(handler, timeout === undefined || timeout >= 1000 ? 0 : timeout);
+  }) as typeof setTimeout);
+
+  let calls = 0;
+  installFetch(t, async () => {
+    calls += 1;
+
+    return calls === 1
+      ? new Response('try again', { status: 500 })
+      : new Response('ok', { status: 200 });
+  });
+
+  const html = await fetchHtml('https://example.com/flaky', { timeoutMs: 5000, retries: 1 });
+
+  assert.equal(html, 'ok');
+  assert.equal(attemptBudgets.length, 2);
+  assert.ok(attemptBudgets[0]! <= 5000);
+  assert.ok(attemptBudgets[1]! < attemptBudgets[0]!);
+});

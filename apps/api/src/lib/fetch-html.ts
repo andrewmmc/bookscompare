@@ -7,6 +7,7 @@ interface FetchHtmlOptions {
   headers?: HeadersInit;
   notFoundStatus?: number;
   errorLabel?: string;
+  /** Time limit for the whole call, retries included. */
   timeoutMs?: number;
   retries?: number;
   providerId?: BookSourceId;
@@ -28,9 +29,13 @@ function pickUserAgent(): string {
   return USER_AGENT_POOL[index] ?? USER_AGENT_POOL[0];
 }
 
+// 429 is not retried: retrying a rate-limited store right away only extends the block.
 function shouldRetryStatus(status: number): boolean {
-  return status === 408 || status === 429 || status >= 500;
+  return status === 408 || status >= 500;
 }
+
+// A retry needs this much of the time limit left to be worth starting.
+const MIN_RETRY_BUDGET_MS = 1000;
 
 function applyDefaultHeaders(headers?: HeadersInit): Headers {
   const merged = new Headers(headers);
@@ -46,11 +51,8 @@ function applyDefaultHeaders(headers?: HeadersInit): Headers {
   return merged;
 }
 
-async function backoff(attempt: number): Promise<void> {
-  const baseMs = 100 * 2 ** attempt;
-  const jitter = Math.floor(Math.random() * 50);
-
-  await new Promise((resolve) => setTimeout(resolve, baseMs + jitter));
+function backoffDelayMs(attempt: number): number {
+  return 100 * 2 ** attempt + Math.floor(Math.random() * 50);
 }
 
 export async function fetchHtml(
@@ -58,15 +60,32 @@ export async function fetchHtml(
   options: FetchHtmlOptions = {}
 ): Promise<string | null> {
   const maxAttempts = Math.max(1, (options.retries ?? 1) + 1);
+  const deadline = options.timeoutMs ? Date.now() + options.timeoutMs : undefined;
   let lastError: unknown;
+
+  // Waits before the next attempt, or returns false when no attempt or time is left.
+  const prepareRetry = async (attempt: number): Promise<boolean> => {
+    if (attempt + 1 >= maxAttempts) {
+      return false;
+    }
+
+    const delayMs = backoffDelayMs(attempt);
+    if (deadline !== undefined && deadline - Date.now() - delayMs < MIN_RETRY_BUDGET_MS) {
+      return false;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return true;
+  };
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const headers = applyDefaultHeaders(options.headers);
     const startedAt = Date.now();
+    const attemptTimeoutMs = deadline === undefined ? undefined : Math.max(1, deadline - startedAt);
     let response: Response;
 
     try {
-      response = await fetchWithTimeout(url, { headers }, options.timeoutMs);
+      response = await fetchWithTimeout(url, { headers }, attemptTimeoutMs);
     } catch (error) {
       const durationMs = Date.now() - startedAt;
       lastError = error;
@@ -88,8 +107,7 @@ export async function fetchHtml(
         error: lastError instanceof Error ? lastError.message : String(lastError),
       });
 
-      if (attempt + 1 < maxAttempts) {
-        await backoff(attempt);
+      if (await prepareRetry(attempt)) {
         continue;
       }
 
@@ -116,8 +134,7 @@ export async function fetchHtml(
           : `Request failed with ${response.status}.`
       );
 
-      if (shouldRetryStatus(response.status) && attempt + 1 < maxAttempts) {
-        await backoff(attempt);
+      if (shouldRetryStatus(response.status) && (await prepareRetry(attempt))) {
         continue;
       }
 
