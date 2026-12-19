@@ -9,7 +9,7 @@ import {
   stripTags,
 } from '../lib/html';
 import { DEFAULT_CURRENCY, parseSearchResultRows, sourceMeta, toIsoDate } from './shared';
-import { DEFAULT_ACCEPT_LANGUAGE, DEFAULT_SCRAPER_USER_AGENT } from './http-defaults';
+import { DEFAULT_ACCEPT_LANGUAGE, DEFAULT_SCRAPER_USER_AGENT } from '../lib/http-defaults';
 
 import type { ProviderSearchOptions } from '../providers/types';
 

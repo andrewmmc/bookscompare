@@ -83,3 +83,24 @@ test('fetchEsliteOffers throws labelled errors for failed responses and timeouts
     /Eslite timed out after 25ms\./
   );
 });
+
+test('fetchEsliteOffers retries a failed request and asks for JSON', async (t) => {
+  const payload = await readFixture('found.json');
+  const originalFetch = globalThis.fetch;
+  const accepts: (string | null)[] = [];
+
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  globalThis.fetch = (async (_input, init) => {
+    accepts.push(new Headers(init?.headers).get('accept'));
+
+    return accepts.length === 1 ? new Response('busy', { status: 503 }) : Response.json(payload);
+  }) as typeof fetch;
+
+  const offers = await fetchEsliteOffers('9786264560092');
+
+  assert.equal(offers.length, 1);
+  assert.deepEqual(accepts, ['application/json', 'application/json']);
+});

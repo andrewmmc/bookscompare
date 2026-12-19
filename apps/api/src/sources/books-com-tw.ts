@@ -17,7 +17,7 @@ import {
   sourceMeta,
   toIsoDate,
 } from './shared';
-import { DEFAULT_ACCEPT_LANGUAGE } from './http-defaults';
+import { DEFAULT_ACCEPT_LANGUAGE } from '../lib/http-defaults';
 
 import type { ProviderSearchOptions } from '../providers/types';
 

@@ -1,8 +1,8 @@
 import { isValidIsbn, normalizeIsbn, type BookOffer } from '@bookscompare/contracts';
 
-import { fetchWithTimeout } from '../lib/fetch-with-timeout';
+import { fetchJson } from '../lib/fetch-html';
 import { hasEbookTitleMarker, normalizeBookTitle, normalizeWhitespace } from '../lib/html';
-import { DEFAULT_ACCEPT_LANGUAGE, DEFAULT_SCRAPER_USER_AGENT } from './http-defaults';
+import { DEFAULT_ACCEPT_LANGUAGE, DEFAULT_SCRAPER_USER_AGENT } from '../lib/http-defaults';
 import { DEFAULT_CURRENCY, parseSearchResultRows, sourceMeta, toIsoDate } from './shared';
 
 import type { ProviderSearchOptions } from '../providers/types';
@@ -250,36 +250,17 @@ export async function fetchEsliteOffers(
   keyword: string,
   options: ProviderSearchOptions = {}
 ): Promise<BookOffer[]> {
-  let response: Response;
   const url = `${ESLITE_SEARCH_URL}${encodeURIComponent(keyword)}`;
+  const payload = await fetchJson(url, {
+    headers: {
+      'accept-language': DEFAULT_ACCEPT_LANGUAGE,
+      'user-agent': DEFAULT_SCRAPER_USER_AGENT,
+    },
+    notFoundStatus: 404,
+    errorLabel: 'Eslite',
+    providerId: ESLITE_SOURCE_ID,
+    ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+  });
 
-  try {
-    response = await fetchWithTimeout(
-      url,
-      {
-        headers: {
-          accept: 'application/json',
-          'accept-language': DEFAULT_ACCEPT_LANGUAGE,
-          'user-agent': DEFAULT_SCRAPER_USER_AGENT,
-        },
-      },
-      options.timeoutMs
-    );
-  } catch (error) {
-    if (options.timeoutMs && error instanceof Error && error.name === 'TimeoutError') {
-      throw new Error(`Eslite timed out after ${options.timeoutMs}ms.`, { cause: error });
-    }
-
-    throw error;
-  }
-
-  if (response.status === 404) {
-    return [];
-  }
-
-  if (!response.ok) {
-    throw new Error(`Eslite returned ${response.status}.`);
-  }
-
-  return parseEsliteSearchResults(await response.json(), url);
+  return payload === null ? [] : parseEsliteSearchResults(payload, url);
 }

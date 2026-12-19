@@ -1,4 +1,5 @@
 import { fetchWithTimeout } from './fetch-with-timeout';
+import { USER_AGENT_POOL } from './http-defaults';
 import { logFetchAttempt } from './logger';
 
 import type { BookSourceId } from '@bookscompare/contracts';
@@ -14,14 +15,6 @@ interface FetchHtmlOptions {
 }
 
 const DEFAULT_ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
-
-// Desktop browsers only: Cloudflare challenges a mobile Safari UA sent with a
-// non-Safari TLS fingerprint (seen on Books.com.tw).
-const USER_AGENT_POOL = [
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
-] as const;
 
 function pickUserAgent(): string {
   const index = Math.floor(Math.random() * USER_AGENT_POOL.length);
@@ -146,4 +139,16 @@ export async function fetchHtml(
 
   // Should be unreachable; included for type-safety.
   throw lastError ?? new Error('fetchHtml exhausted retries without a response.');
+}
+
+/** `fetchHtml` for JSON APIs: same retries, time limit and logging, parsed as JSON. */
+export async function fetchJson(url: string, options: FetchHtmlOptions = {}): Promise<unknown> {
+  const headers = new Headers(options.headers);
+  if (!headers.has('accept')) {
+    headers.set('accept', 'application/json');
+  }
+
+  const text = await fetchHtml(url, { ...options, headers });
+
+  return text === null ? null : (JSON.parse(text) as unknown);
 }
