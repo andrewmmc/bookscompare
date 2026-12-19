@@ -17,6 +17,7 @@ final class AppModel {
     @ObservationIgnored private let now: () -> Int64
     @ObservationIgnored private var responseCache: [String: SearchResultData] = [:]
     @ObservationIgnored private var retriedPendingRemoteData = false
+    @ObservationIgnored private var hasBecomeActive = false
 
     init(local: LocalStore, cloud: KeyValueStoring, api: APIClient = APIClient(), now: @escaping () -> Int64 = Clock.nowMilliseconds) {
         self.local = local
@@ -154,6 +155,16 @@ final class AppModel {
         if let next = result.history { history = next }
         if let next = result.favourites { favourites = next }
         return result.pendingRemoteData
+    }
+
+    /// Syncs when the app becomes active. The first activation runs the launch sync.
+    func becameActive() async {
+        guard hasBecomeActive else {
+            hasBecomeActive = true
+            await runLaunchSync()
+            return
+        }
+        runCloudSync()
     }
 
     /// The launch sync. iCloud may not have downloaded yet on a fresh install, so retry once.

@@ -20,12 +20,11 @@ struct BooksCompareApp: App {
                         router.handle(link)
                     }
                     #endif
-                    await app.runLaunchSync()
                 }
-                .onChange(of: scenePhase) { _, phase in
+                .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
                         app.applyLanguage()
-                        app.runCloudSync()
+                        Task { await app.becameActive() }
                     }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSUbiquitousKeyValueStore.didChangeExternallyNotification).receive(on: RunLoop.main)) { _ in
