@@ -160,7 +160,7 @@
 				};
 			};
 			buildConfigurationList = B0C0A0000000000000000A01 /* Build configuration list for PBXProject "BooksCompare" */;
-			developmentRegion = "zh-Hant";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				"zh-Hant",
@@ -298,9 +298,9 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "好書價 BooksCompare";
+				INFOPLIST_KEY_CFBundleDisplayName = BooksCompare;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
-				INFOPLIST_KEY_NSCameraUsageDescription = "本應用程式需要使用相機掃描國際標準書號 (ISBN 碼)。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "BooksCompare needs camera access to scan ISBN barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -335,9 +335,9 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "好書價 BooksCompare";
+				INFOPLIST_KEY_CFBundleDisplayName = BooksCompare;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
-				INFOPLIST_KEY_NSCameraUsageDescription = "本應用程式需要使用相機掃描國際標準書號 (ISBN 碼)。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "BooksCompare needs camera access to scan ISBN barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
