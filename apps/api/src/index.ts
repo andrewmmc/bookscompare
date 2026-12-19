@@ -1,4 +1,9 @@
-import { isValidIsbn, normalizeIsbn } from '@bookscompare/contracts';
+import {
+  isValidIsbn,
+  normalizeIsbn,
+  type BookDetailResponse,
+  type SearchResponse,
+} from '@bookscompare/contracts';
 
 import { jsonResponse, withoutBody } from './lib/http';
 import {
@@ -37,10 +42,19 @@ function invalidRequestResponse(
   return withLookupCacheStatus(jsonResponse(createErrorResponse(code, message), 400), 'MISS');
 }
 
+interface RouteContext {
+  request: Request;
+  env: Env;
+  ctx: ExecutionContext;
+  url: URL;
+  headOnly: boolean;
+}
+
+type LookupRoute = 'isbn' | 'search' | 'book-by-title';
+
 async function rateLimitResponse(
-  request: Request,
-  env: Env,
-  route: 'isbn' | 'search' | 'book-by-title'
+  { request, env }: RouteContext,
+  route: LookupRoute
 ): Promise<Response | null> {
   if (!env.LOOKUP_RATE_LIMITER) {
     return null;
@@ -61,40 +75,40 @@ async function rateLimitResponse(
   );
 }
 
+/** Serves a lookup from the cache, or rate-limits and runs it. HEAD only probes the cache. */
+function handleLookup(
+  context: RouteContext,
+  route: LookupRoute,
+  cacheKey: Request,
+  runLookup: () => Promise<SearchResponse | BookDetailResponse>
+): Promise<Response> {
+  const beforeLookup = () => rateLimitResponse(context, route);
+
+  return context.headOnly
+    ? handleCachedHead(cacheKey, beforeLookup)
+    : handleCachedLookup(context.ctx, cacheKey, runLookup, beforeLookup);
+}
+
 function matchIsbnPath(pathname: string): string | null {
   const match = pathname.match(/^\/(?:book\/)?isbn\/([^/]+)$/);
 
   return match?.[1] ?? null;
 }
 
-async function handleIsbnRoute(
-  request: Request,
-  env: Env,
-  ctx: ExecutionContext,
-  rawIsbn: string,
-  headOnly = false
-): Promise<Response> {
+async function handleIsbnRoute(context: RouteContext, rawIsbn: string): Promise<Response> {
   const isbn = normalizeIsbn(rawIsbn);
 
   if (!isValidIsbn(isbn)) {
     return invalidRequestResponse('INVALID_ISBN', 'Provide a valid ISBN-10 or ISBN-13 value.');
   }
 
-  const cacheKey = createIsbnCacheKey(request, isbn);
-  const beforeLookup = () => rateLimitResponse(request, env, 'isbn');
-  return headOnly
-    ? handleCachedHead(cacheKey, beforeLookup)
-    : handleCachedLookup(ctx, cacheKey, () => searchBooksByIsbn(isbn), beforeLookup);
+  return handleLookup(context, 'isbn', createIsbnCacheKey(context.request, isbn), () =>
+    searchBooksByIsbn(isbn)
+  );
 }
 
-async function handleSearchRoute(
-  request: Request,
-  env: Env,
-  ctx: ExecutionContext,
-  url: URL,
-  headOnly = false
-): Promise<Response> {
-  const query = normalizeFreeTextQuery(url.searchParams.get('q'));
+async function handleSearchRoute(context: RouteContext): Promise<Response> {
+  const query = normalizeFreeTextQuery(context.url.searchParams.get('q'));
 
   if (!query) {
     return invalidRequestResponse('INVALID_QUERY', 'Provide a non-empty search query via ?q=.');
@@ -107,22 +121,14 @@ async function handleSearchRoute(
     );
   }
 
-  const cacheKey = createSearchCacheKey(request, query);
-  const beforeLookup = () => rateLimitResponse(request, env, 'search');
-  return headOnly
-    ? handleCachedHead(cacheKey, beforeLookup)
-    : handleCachedLookup(ctx, cacheKey, () => searchBooksByTitle(query), beforeLookup);
+  return handleLookup(context, 'search', createSearchCacheKey(context.request, query), () =>
+    searchBooksByTitle(query)
+  );
 }
 
-async function handleBookByTitleRoute(
-  request: Request,
-  env: Env,
-  ctx: ExecutionContext,
-  url: URL,
-  headOnly = false
-): Promise<Response> {
-  const title = normalizeFreeTextQuery(url.searchParams.get('title'));
-  const author = normalizeFreeTextQuery(url.searchParams.get('author'));
+async function handleBookByTitleRoute(context: RouteContext): Promise<Response> {
+  const title = normalizeFreeTextQuery(context.url.searchParams.get('title'));
+  const author = normalizeFreeTextQuery(context.url.searchParams.get('author'));
 
   if (!title) {
     return invalidRequestResponse('INVALID_QUERY', 'Provide a non-empty title via ?title=.');
@@ -142,20 +148,12 @@ async function handleBookByTitleRoute(
     );
   }
 
-  const cacheKey = createBookByTitleCacheKey(request, title, author || undefined);
-  const beforeLookup = () => rateLimitResponse(request, env, 'book-by-title');
-  return headOnly
-    ? handleCachedHead(cacheKey, beforeLookup)
-    : handleCachedLookup(
-        ctx,
-        cacheKey,
-        () =>
-          lookupBookByTitleAuthor({
-            title,
-            ...(author ? { author } : {}),
-          }),
-        beforeLookup
-      );
+  return handleLookup(
+    context,
+    'book-by-title',
+    createBookByTitleCacheKey(context.request, title, author || undefined),
+    () => lookupBookByTitleAuthor({ title, ...(author ? { author } : {}) })
+  );
 }
 
 export default {
@@ -194,18 +192,19 @@ export default {
       );
     }
 
+    const context: RouteContext = { request, env, ctx, url, headOnly: method === 'HEAD' };
     const isbnParam = matchIsbnPath(pathname);
 
     if (isbnParam) {
-      return respond(await handleIsbnRoute(request, env, ctx, isbnParam, method === 'HEAD'));
+      return respond(await handleIsbnRoute(context, isbnParam));
     }
 
     if (pathname === '/search') {
-      return respond(await handleSearchRoute(request, env, ctx, url, method === 'HEAD'));
+      return respond(await handleSearchRoute(context));
     }
 
     if (pathname === '/book/by-title') {
-      return respond(await handleBookByTitleRoute(request, env, ctx, url, method === 'HEAD'));
+      return respond(await handleBookByTitleRoute(context));
     }
 
     return respond(

@@ -13,7 +13,7 @@ export function jsonResponse(
   headers.set('cache-control', cacheControl);
   headers.set('content-type', 'application/json; charset=utf-8');
 
-  return new Response(JSON.stringify(payload, null, 2), {
+  return new Response(JSON.stringify(payload), {
     status,
     headers,
   });
