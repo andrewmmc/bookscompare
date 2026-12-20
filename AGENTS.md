@@ -61,8 +61,8 @@ npm run validate:appstore-images
 npm run check:api        # Dry-run Wrangler deploy
 npm run deploy:api       # Deploy to Cloudflare Workers
 
-# Mobile release (normally run by GitHub Actions)
-cd apps/mobile && bundle exec fastlane ios beta   # TestFlight build
+# Mobile release: Xcode Cloud builds v* tags for TestFlight (apps/mobile/README.md)
+cd apps/mobile && bundle exec fastlane ios beta   # Fallback TestFlight build
 ```
 
 ## Project Map
@@ -83,6 +83,7 @@ Use this map to avoid rediscovering common ownership paths.
 - Theme (brand colors, spacing): `BooksCompare/Theme/Theme.swift`; shared views: `BooksCompare/Components/`
 - Build configuration: `Config/` (`App.xcconfig`, `Version.xcconfig`, gitignored `Local.xcconfig`, `Info.plist`, entitlements)
 - Unit tests (Swift Testing): `BooksCompareTests/`
+- Xcode Cloud scripts: `ci_scripts/` (`ci_pre_xcodebuild.sh` checks the version and writes `Local.xcconfig`; `ci_post_xcodebuild.sh` writes TestFlight notes). Both exit early unless `CI_XCODE_CLOUD=TRUE`. The workflow itself is configured in App Store Connect.
 
 Useful focused checks:
 

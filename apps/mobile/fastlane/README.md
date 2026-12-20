@@ -2,9 +2,11 @@
 
 TestFlight builds and App Store Connect metadata releases for BooksCompare iOS.
 
-Fastlane builds the native app and uploads it to TestFlight
-([`.github/workflows/appstore-mobile.yml`](../../../.github/workflows/appstore-mobile.yml)), and
-handles the App Store version + localized release notes.
+Xcode Cloud builds release tags and uploads them to TestFlight (see
+[`../README.md`](../README.md#xcode-cloud)). Fastlane handles the App Store version + localized
+release notes, and `fastlane ios beta`
+([`.github/workflows/appstore-mobile.yml`](../../../.github/workflows/appstore-mobile.yml)) remains
+as a manual fallback for TestFlight builds.
 
 ## Lanes
 

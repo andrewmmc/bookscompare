@@ -30,7 +30,8 @@ BooksCompare/
   Resources/      # Assets, en / zh-Hant Localizable.strings + InfoPlist.strings, PrivacyInfo.xcprivacy
 BooksCompareTests/ # Swift Testing unit tests
 Config/           # App.xcconfig, Version.xcconfig, Local.xcconfig.example, Info.plist, entitlements
-fastlane/         # TestFlight builds and App Store metadata
+ci_scripts/       # Xcode Cloud build scripts (version check, Local.xcconfig, TestFlight notes)
+fastlane/         # App Store metadata, fallback TestFlight builds
 scripts/xcodebuild.sh
 ```
 
@@ -69,7 +70,7 @@ To use the local API (`npm run dev:api`), set `BOOKSCOMPARE_API_BASE_URL = http:
 
 `package.json` `version` and `Config/Version.xcconfig` `MARKETING_VERSION` must match;
 `npm run bump` updates both, and CI checks them. Release builds set the build number
-(`CURRENT_PROJECT_VERSION`) to the next TestFlight build.
+(`CURRENT_PROJECT_VERSION`): Xcode Cloud uses its own counter, fastlane the next TestFlight build.
 
 ## Deep links
 
@@ -96,7 +97,29 @@ xcrun simctl launch booted com.andrewmmc.BookPriceApp -openURL 'bookscompare:///
 
 1. `npm run bump` (creates the version commit and `v*` tag), update
    `fastlane/metadata/zh-Hant/release_notes.txt`.
-2. The **App Store Mobile Release** workflow runs `fastlane ios beta` on the tag: archive with
-   cloud-managed signing via the App Store Connect API key, upload to TestFlight.
+2. Xcode Cloud builds the tag and uploads it to TestFlight (see below). The release notes become
+   TestFlight's "What to Test" notes.
 3. The **App Store Release Metadata** workflow (`fastlane ios release_appstore`) creates the App
    Store version and uploads release notes.
+
+### Xcode Cloud
+
+The workflow lives in App Store Connect, not in the repository. Set it up once in Xcode
+(**Product › Xcode Cloud › Create Workflow**):
+
+- **Start condition**: tag changes, tags beginning with `v`.
+- **Environment**: the latest release Xcode; variables `BOOKSCOMPARE_DEVELOPMENT_TEAM`,
+  `BOOKSCOMPARE_POSTHOG_KEY` (secret) and `BOOKSCOMPARE_POSTHOG_HOST`. Optional:
+  `BOOKSCOMPARE_API_BASE_URL`.
+- **Action**: Archive, iOS, distribution preparation **App Store Connect**.
+- **Post-action**: TestFlight Internal Testing.
+- **Build number** (App Store Connect › Xcode Cloud › Settings): start above the highest build
+  number already uploaded.
+
+`ci_scripts/ci_pre_xcodebuild.sh` checks the version, requires the `v<version>` tag and the team
+for archives, and writes `Config/Local.xcconfig` from the variables. `ci_post_xcodebuild.sh` copies
+`fastlane/metadata/<locale>/release_notes.txt` to `TestFlight/WhatToTest.<locale>.txt`. Both
+scripts do nothing outside Xcode Cloud.
+
+The **App Store Mobile Release** GitHub workflow (`fastlane ios beta`) remains as a manual fallback;
+run it from the tag only if Xcode Cloud didn't upload that version.
