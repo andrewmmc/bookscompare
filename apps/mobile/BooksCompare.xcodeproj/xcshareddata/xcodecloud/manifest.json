@@ -1,0 +1,9 @@
+{
+  "id" : "c4f077a6-97b5-4705-b4f9-e6b48abc0ab0",
+  "targets" : [
+    {
+      "id" : "fcb564e6-8265-4996-bd38-c059f5870b22",
+      "name" : "BooksCompare"
+    }
+  ]
+}
