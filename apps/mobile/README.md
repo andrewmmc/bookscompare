@@ -95,8 +95,9 @@ xcrun simctl launch booted com.andrewmmc.BookPriceApp -openURL 'bookscompare:///
 
 ## Releasing
 
-1. `npm run bump` (creates the version commit and `v*` tag), update
-   `fastlane/metadata/zh-Hant/release_notes.txt`.
+1. `npm run bump` (creates the version commit and `v*` tag). The release notes in
+   `fastlane/metadata/{en-US,zh-Hant}/release_notes.txt` are generic and ship unchanged; edit
+   them before the bump only for version-specific notes.
 2. Xcode Cloud builds the tag and uploads it to TestFlight (see below). The release notes become
    TestFlight's "What to Test" notes.
 3. The **App Store Release Metadata** workflow (`fastlane ios release_appstore`) creates the App
