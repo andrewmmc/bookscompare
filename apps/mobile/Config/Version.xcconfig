@@ -1,5 +1,5 @@
 // App Store version, kept in sync with package.json by scripts/bump-version.sh.
-MARKETING_VERSION = 2.13.3
+MARKETING_VERSION = 2.13.4
 // Release builds override this: Xcode Cloud with its own build number, fastlane with the next
 // TestFlight build number (see fastlane/Fastfile).
 CURRENT_PROJECT_VERSION = 1

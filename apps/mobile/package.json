@@ -1,7 +1,7 @@
 {
   "name": "@bookscompare/mobile",
   "private": true,
-  "version": "2.13.3",
+  "version": "2.13.4",
   "scripts": {
     "open": "xed BooksCompare.xcodeproj",
     "build": "./scripts/xcodebuild.sh build",
