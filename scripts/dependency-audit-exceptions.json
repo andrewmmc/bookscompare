@@ -1,5 +1,3 @@
 {
-  "advisoryIds": [1119441, 1138808, 1138809],
-  "reviewBy": "2026-11-12",
-  "reason": "Metro's latest image-size dependency and Expo's xcode dependency have no upstream patched ranges available. Both are build tooling and are not part of the shipped app runtime."
+  "advisoryIds": []
 }

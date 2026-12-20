@@ -52,11 +52,12 @@ on every PR.
 
 ## Required environment
 
-Same App Store Connect API key used by EAS:
+The variable names predate the native app; they are kept so existing GitHub secrets and
+variables keep working.
 
 - `EXPO_ASC_API_KEY_PATH` — path to the `.p8` key file (the CI workflow
   decodes `EXPO_ASC_API_KEY_BASE64` into `apps/mobile/.tmp/AuthKey.p8`).
 - `EXPO_ASC_KEY_ID`
 - `EXPO_ASC_ISSUER_ID`
-- `EXPO_APPLE_TEAM_ID` (optional, only needed for explicit team selection)
+- `EXPO_APPLE_TEAM_ID` (required by `beta`, which signs with this team)
 - `APP_IDENTIFIER` (optional, defaults to `com.andrewmmc.BookPriceApp`)

@@ -84,13 +84,6 @@ apps/mobile/Config/Local.xcconfig
 *.ipa
 *.dSYM.zip
 
-# Former Expo / React Native output and credentials
-apps/mobile/.expo/
-apps/mobile/android/
-apps/mobile/ios/
-apps/mobile/credentials.json
-apps/mobile/credentials/
-
 # Build output
 dist
 

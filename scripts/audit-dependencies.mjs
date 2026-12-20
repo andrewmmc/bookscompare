@@ -27,7 +27,7 @@ for (const vulnerability of Object.values(report.vulnerabilities ?? {})) {
 }
 
 const unexpected = [...observed].filter((id) => !allowed.has(id));
-const expired = Date.now() > Date.parse(`${exceptions.reviewBy}T23:59:59Z`);
+const expired = allowed.size > 0 && Date.now() > Date.parse(`${exceptions.reviewBy}T23:59:59Z`);
 
 if (unexpected.length > 0 || expired) {
   if (unexpected.length > 0) {
@@ -40,5 +40,7 @@ if (unexpected.length > 0 || expired) {
 }
 
 console.log(
-  `Dependency audit contains only ${observed.size} reviewed upstream advisories; review by ${exceptions.reviewBy}.`
+  allowed.size > 0
+    ? `Dependency audit contains only ${observed.size} reviewed upstream advisories; review by ${exceptions.reviewBy}.`
+    : 'Dependency audit found no advisories.'
 );
