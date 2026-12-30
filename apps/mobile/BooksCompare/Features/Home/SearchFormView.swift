@@ -3,12 +3,15 @@ import SwiftUI
 /// ISBN / title search form.
 struct SearchFormView: View {
     static let titleMaxLength = 100
+    private static let inputMinHeight: CGFloat = 48
 
     var onSearch: (SearchQuery) -> Void
     var onScan: () -> Void
 
     @Environment(Router.self) private var router
     @FocusState private var isInputFocused: Bool
+    /// The input grows with Dynamic Type; the scan button follows its measured height.
+    @State private var inputHeight = Self.inputMinHeight
 
     var body: some View {
         @Bindable var router = router
@@ -43,6 +46,7 @@ struct SearchFormView: View {
 
                 HStack(spacing: Spacing.sm) {
                     inputField
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { inputHeight = $0 }
                     if router.searchMode == .isbn {
                         Button {
                             Analytics.track("home_click_scan")
@@ -50,12 +54,12 @@ struct SearchFormView: View {
                         } label: {
                             Image(systemName: "camera.fill")
                                 .font(.system(size: 18, weight: .semibold))
-                                .frame(width: 30, height: 30)
+                                .foregroundStyle(Color.secondary)
+                                .frame(width: inputHeight, height: inputHeight)
+                                .background(Color(.secondarySystemFill), in: Circle())
+                                .contentShape(Circle())
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.large)
-                        .tint(.secondary)
+                        .buttonStyle(.plain)
                         .accessibilityLabel(L("home.home.scanAction"))
                     }
                 }
@@ -112,7 +116,7 @@ struct SearchFormView: View {
             }
         }
         .padding(.horizontal, Spacing.md)
-        .frame(minHeight: 48)
+        .frame(minHeight: Self.inputMinHeight)
         .background(Color(.secondarySystemBackground), in: Capsule())
     }
 
